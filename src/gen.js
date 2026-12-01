@@ -178,6 +178,15 @@ function pairLabels(a, b) {
   return { h: `${na}と${nb}${!cs || na.includes(cs) || nb.includes(cs) ? "" : "の" + cs}`, la: na, lb: nb };
 }
 CMP.forEach(c => { const L = pairLabels(c.a, c.b); Object.assign(c, L); });
+/* 検索に出す比較を絞る（2026年12月2日、運営者と決定）：
+   検索に出すのは「同じブランドの商品どうし」で「ほぼ同じ商品」でない組だけ。
+   同じメーカーの別ブランドの組と、ほぼ同じ組（成分の78%以上が共通、または違う成分が4つ以下）は、
+   ページは残して商品ページからのリンクも残すが、noindex にしてサイトマップと比較の一覧から外す。
+   理由：組み合わせで自動生成した比較が全ページの半分を占め、Googleが読む量が成分・商品ページに回っていなかったため */
+const cmpNear = c => { const A = new Set(c.a.names), B = new Set(c.b.names); let d = 0; A.forEach(v => !B.has(v) && d++); B.forEach(v => !A.has(v) && d++); return c.s >= 0.78 || d <= 4; };
+CMP.forEach(c => { c.idx = !!(c.a.p.brand && c.a.p.brand === c.b.p.brand) && !cmpNear(c); });
+const CMP_IDX = [...CMP.values()].filter(c => c.idx);
+const NOINDEX = new Set();
 const cmpOf = x => [...CMP.values()].filter(c => c.a === x || c.b === x).sort((m, n) => n.s - m.s);
 /* 比較の一覧のカード：2商品の画像の中央を半分ずつ並べた正方形のサムネイル（2026年10月22日、ユーザーの依頼） */
 const cmpCard = (c, r, sub) => `<a class="cl cl-duo" href="${r(c.url)}"><span class="duo">${imgSlot(c.a, "thumb")}${imgSlot(c.b, "thumb")}</span><span class="cl-t"><b>${wb(c.h)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</span></a>`;
@@ -338,7 +347,7 @@ function write(p, title, desc, body, opts = {}) {
 ${GA}${ICONS}
 <title>${esc(title)}${p ? "｜" + SITE_NAME : ""}</title>
 <meta name="description" content="${esc(desc)}">
-${canon ? `<link rel="canonical" href="${esc(canon)}">` : ""}
+${canon ? `<link rel="canonical" href="${esc(canon)}">` : ""}${opts.noindex ? `<meta name="robots" content="noindex,follow">` : ""}
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="${p ? "article" : "website"}"><meta property="og:site_name" content="${SITE_NAME}">${SITE ? `<meta property="og:image" content="${SITE}/assets/icons/ogp.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : ""}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@500;600&display=swap">
@@ -359,6 +368,7 @@ ${RK_ON ? `<script>window.RK={api:${JSON.stringify(root + "api/rk")}}</script><s
 </body></html>`;
   fs.writeFileSync(path.join(dir, "index.html"), html);
   PAGES.push(p);
+  if (opts.noindex) NOINDEX.add(p);
 }
 
 /* ---------- 部品 ---------- */
@@ -903,10 +913,17 @@ CMP.forEach(c => {
     <details class="more"><summary>共通の成分</summary>${ingList(common, r)}</details></section>
   ${(isDirect(a) || isDirect(b) || useRk(a) || useRk(b)) ? `<p class="pr-note">「楽天市場で見る」などは広告のリンクです。紹介料の有無は、点数や順位に関係しません。<a href="${r("about/")}#ad">広告について</a></p>` : ""}
   <p class="small muted">全成分・出典は商品のページで：<a href="${r(a.url)}">${esc(a.p.name)}</a>／<a href="${r(b.url)}">${esc(b.p.name)}</a></p>
-</article>`, { crumbs: [["トップ", ""], ["どっちが合う？", "compare/"], [h, c.url]], cat: a.p.category });
+</article>`, { crumbs: [["トップ", ""], ["どっちが合う？", "compare/"], [h, c.url]], cat: a.p.category, noindex: !c.idx });
 });
-if (CMP.size) write("compare/", "どっちが合う？成分で比べる", `同じブランド・同じメーカーの近い商品どうし${CMP.size}組を、成分表から見てどんな人に向くかで比べました。`, r => `\n<h1>どっちが合う？</h1><p class="lead">同じブランドや同じメーカーの近い商品どうしを、成分表から見て「どんな人に向くか」で比べています。</p>
-${CAT_ORDER.filter(cat => [...CMP.values()].some(c => c.a.p.category === cat)).map(cat => `<section><h2>${esc(CAT_N[cat])}</h2><div class="clist">${[...CMP.values()].filter(c => c.a.p.category === cat).sort((m, n) => (m.a.p.brand || "").localeCompare(n.a.p.brand || "", "ja")).map(c => cmpCard(c, r, `${c.a.p.name} ／ ${c.b.p.name}`)).join("")}</div></section>`).join("")}`,
+/* 比較の一覧（2026年12月2日に作り直し）：検索に出す組だけを、カテゴリ→ブランドの順に開いて選べる形にする。
+   それまでは950組の画像つきカードを1ページに並べていて、スマホでは探せなかった */
+if (CMP_IDX.length) write("compare/", "どっちが合う？成分で比べる", `同じブランドの近い商品どうし${CMP_IDX.length}組を、成分表から見てどんな人に向くかで比べました。カテゴリとブランドから選べます。`, r => {
+  const cats = CAT_ORDER.filter(cat => CMP_IDX.some(c => c.a.p.category === cat));
+  const brandsOf = cat => { const m = new Map(); CMP_IDX.filter(c => c.a.p.category === cat).forEach(c => { const b = c.a.p.brand; if (!m.has(b)) m.set(b, []); m.get(b).push(c); }); return [...m.entries()].sort((x, y) => y[1].length - x[1].length || x[0].localeCompare(y[0], "ja")); };
+  return `\n<h1>どっちが合う？</h1><p class="lead">同じブランドの近い商品どうしを、成分表から見て「どんな人に向くか」で比べています。カテゴリを選んで、ブランドを開いてください。</p>
+<nav class="clist" aria-label="カテゴリ">${cats.map(cat => `<a class="cl" href="#cmp-${cat}"><b>${esc(CAT_N[cat])}</b><i>${CMP_IDX.filter(c => c.a.p.category === cat).length}組</i></a>`).join("")}</nav>
+${cats.map(cat => `<section id="cmp-${cat}"><h2>${esc(CAT_N[cat])}</h2>${brandsOf(cat).map(([b, L]) => `<details class="more"><summary>${esc(b)}（${L.length}組）</summary><ul class="cmp-links">${L.sort((m, n) => n.s - m.s).map(c => `<li><a href="${r(c.url)}">${esc(c.h)}</a></li>`).join("")}</ul></details>`).join("")}</section>`).join("")}
+<p class="small muted">ほかのブランドの商品と比べたいときは、<a href="${r("app/")}">診断つきの比較ツール</a>で好きな商品を選べます。</p>`; },
   { crumbs: [["トップ", ""], ["どっちが合う？", "compare/"]] });
 
 write("brands/", "ブランドの一覧",`クラベルに登録した商品のブランド一覧です。`, r => `
@@ -1295,7 +1312,7 @@ ${featureLinks(r)}
 ${latest.length ? `<section aria-labelledby="h-new"><div class="sec-h"><h2 id="h-new">最近追加した商品</h2><span class="mono">${esc(latestDate)}</span></div><div class="plist">${latest.map(x => productCard(x, r)).join("")}</div></section>` : ""}
 <section aria-labelledby="h-more"><h2 id="h-more">ほかの探し方</h2>
   <div class="clist">${CAT_ORDER.filter(c => P.some(x => x.p.category === c)).map(c => `<a class="cl" href="${r(`categories/${c}/`)}"><b>${esc(CAT_N[c])}</b><i>${P.filter(x => x.p.category === c).length}件</i></a>`).join("")}
-  <a class="cl" href="${r("ingredients/")}"><b>成分の一覧</b><i>${ING_PAGES.length}種類</i></a><a class="cl" href="${r("brands/")}"><b>ブランドの一覧</b><i>${BR.size}ブランド</i></a>${CMP.size ? `<a class="cl" href="${r("compare/")}"><b>どっちが合う？（比較）</b><i>${CMP.size}組</i></a>` : ""}</div>
+  <a class="cl" href="${r("ingredients/")}"><b>成分の一覧</b><i>${ING_PAGES.length}種類</i></a><a class="cl" href="${r("brands/")}"><b>ブランドの一覧</b><i>${BR.size}ブランド</i></a>${CMP_IDX.length ? `<a class="cl" href="${r("compare/")}"><b>どっちが合う？（比較）</b><i>${CMP_IDX.length}組</i></a>` : ""}</div>
 </section>`, { sym: ["ph-bottle", "ph-jar", "ph-tube", "ring"] });
 
 /* ---------- CSS・sitemap・robots ---------- */
@@ -1404,7 +1421,7 @@ if (SITE) {
   }
 }
 if (SITE) {
-  fs.writeFileSync(path.join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PAGES.map(p => `  <url><loc>${SITE}/${encodeURI(p)}</loc>${UPDATED ? `<lastmod>${UPDATED}</lastmod>` : ""}</url>`).join("\n")}\n</urlset>\n`);
+  fs.writeFileSync(path.join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PAGES.filter(p => !NOINDEX.has(p)).map(p => `  <url><loc>${SITE}/${encodeURI(p)}</loc>${UPDATED ? `<lastmod>${UPDATED}</lastmod>` : ""}</url>`).join("\n")}\n</urlset>\n`);
   fs.writeFileSync(path.join(OUT, "robots.txt"), `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${SITE}/sitemap.xml\n`);
 }
 console.log(JSON.stringify({ pages: PAGES.length, products: P.length, ingredients: ING_PAGES.length, brands: BRAND_PAGES.length, concerns: CONCERNS.map(c => [c.id, c.list.length]) }));

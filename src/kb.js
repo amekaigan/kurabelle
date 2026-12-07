@@ -80,14 +80,22 @@
     var norm = function (s) { return String(s).normalize("NFKC").toLowerCase().replace(/[\s・･]/g, ""); };
     var hay = idx.map(function (r) { return norm(r[0] + r[1]); });
     var hits = [];
+    /* 検索結果のサムネイル（2026-12-08）：商品は画像（楽天の画像は rk.js が埋める。届くまでは手書きの絵）、成分は「成分」の札 */
+    function thumb(r) {
+      if (r[2] === "成分") return '<span class="thumb ing" aria-hidden="true">成分</span>';
+      var im = r[4], ph = '<svg viewBox="0 0 120 120" aria-hidden="true"><use href="#' + esc(r[5] || "ph-bottle") + '"/></svg>';
+      if (im && im[0] === "i") return '<span class="thumb on"><img src="' + esc(im[1]) + '" alt="" loading="lazy" decoding="async"></span>';
+      return '<span class="thumb"' + (im && im[0] === "r" ? ' data-rk="' + esc(im[1]) + '"' + (im[2] ? ' data-jan="1"' : "") : "") + '>' + ph + '</span>';
+    }
     function find() {
       var q = norm(inp.value);
       if (!q) { out.hidden = true; out.innerHTML = ""; hits = []; return; }
       hits = [];
       for (var i = 0; i < idx.length && hits.length < 8; i++) if (hay[i].indexOf(q) >= 0) hits.push(idx[i]);
-      out.innerHTML = hits.length ? hits.map(function (r) { return '<li><a href="' + esc(link(r[3])) + '"><b>' + esc(r[0]) + '</b><span>' + esc(r[2]) + "</span></a></li>"; }).join("")
+      out.innerHTML = hits.length ? hits.map(function (r) { return '<li><a href="' + esc(link(r[3])) + '">' + thumb(r) + '<span class="sg-t"><b>' + esc(r[0]) + '</b>' + (r[2] === "成分" ? "" : '<small>' + esc(r[2]) + '</small>') + "</span></a></li>"; }).join("")
         : '<li class="none">見つかりませんでした。商品名の一部や、成分名でも探せます（例：グリセリン）。</li>';
       out.hidden = false;
+      if (window.RK && window.RK.scan) window.RK.scan();
     }
     inp.addEventListener("input", find);
     form.addEventListener("submit", function (e) { e.preventDefault(); find(); if (hits.length === 1) location.href = link(hits[0][3]); else if (hits.length) out.querySelector("a").focus(); });

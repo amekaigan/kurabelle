@@ -1270,7 +1270,8 @@ write("disclaimer/", "免責事項", "クラベル（kurabelle.com）に載せ�
 
 /* ---------- トップ ---------- */
 const searchIndex = [
-  ...P.map(x => [x.p.name, x.p.brand || "", CAT_N[x.p.category] || "", x.url]),
+  /* 5番目はサムネイル（2026-12-08、ユーザーの依頼で検索結果に画像を並べる）：["i",画像のURL]＝運営者が用意した画像／["r",楽天を探す鍵,JANなら1]＝見る人のブラウザで rk.js が楽天から読み込む（サイトには保存しない）。6番目は画像がないときの手書きの絵 */
+  ...P.map(x => [x.p.name, x.p.brand || "", CAT_N[x.p.category] || "", x.url, ownImg(x) ? ["i", REL_IMG(ownImg(x))] : useRk(x) ? ["r", rkKey(x), x.p.jan ? 1 : 0] : 0, PH[x.p.category] || "ph-bottle"]),
   ...ING_PAGES.map(g => { const n = noteOf(g.name) || {}; return [g.name, [...new Set([...g.aliases].filter(a => C.key(a) !== C.key(g.name)).concat(n.aka || [], n.same || []))].join(" "), "成分", ingUrl.get(g.name)]; })
 ];
 const latestDate = PRODUCTS.map(p => (p.source && p.source.date) || "").sort().pop() || "";

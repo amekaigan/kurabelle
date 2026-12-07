@@ -239,6 +239,11 @@ table.ings tr:last-child td{border-bottom:0}
 .sugg a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;min-height:var(--tap);text-decoration:none;color:var(--ink)}
 .sugg a:hover,.sugg a:focus-visible{background:var(--hl-soft)}
 .sugg a b{font-weight:500;min-width:0}
+.sugg a{justify-content:flex-start}
+.sugg .sg-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:inherit;color:inherit}
+.sugg .sg-t small{font-size:13px;color:var(--ink3)}
+.sugg .thumb{width:60px;height:60px;border-radius:10px}   /* 検索結果のサムネイル（2026-12-08） */
+.sugg .thumb.ing{background:var(--hl-soft);color:var(--ink2);font-size:13px;font-weight:700;letter-spacing:.05em}
 .sugg a span{font-size:13px;color:var(--ink3);flex:none}
 .sugg .none{padding:14px 16px;color:var(--ink2);font-size:15px}
 .sec-h{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-bottom:12px}

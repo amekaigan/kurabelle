@@ -87,15 +87,24 @@
       if (im && im[0] === "i") return '<span class="thumb on"><img src="' + esc(im[1]) + '" alt="" loading="lazy" decoding="async"></span>';
       return '<span class="thumb"' + (im && im[0] === "r" ? ' data-rk="' + esc(im[1]) + '"' + (im[2] ? ' data-jan="1"' : "") : "") + '>' + ph + '</span>';
     }
+    /* 2026-12-08：最初は8件。残りは「残り◯件を見る」で同じ一覧の下に出す（新しいURLは作らない） */
+    var STEP = 8, shown = STEP;
+    function row(r) { return '<li><a href="' + esc(link(r[3])) + '">' + thumb(r) + '<span class="sg-t"><b>' + esc(r[0]) + '</b>' + (r[2] === "成分" ? "" : '<small>' + esc(r[2]) + '</small>') + "</span></a></li>"; }
+    function paint() {
+      var rest = hits.length - shown;
+      out.innerHTML = hits.length ? hits.slice(0, shown).map(row).join("") + (rest > 0 ? '<li class="more"><button type="button" id="sg-more">残り' + rest + '件を見る</button></li>' : "")
+        : '<li class="none">見つかりませんでした。商品名の一部や、成分名でも探せます（例：グリセリン）。</li>';
+      out.hidden = false;
+      var m = document.getElementById("sg-more");
+      if (m) m.addEventListener("click", function () { var at = shown; shown += 20; paint(); var a = out.querySelectorAll("a")[at]; if (a) a.focus({ preventScroll: true }); });
+      if (window.RK && window.RK.scan) window.RK.scan();
+    }
     function find() {
       var q = norm(inp.value);
       if (!q) { out.hidden = true; out.innerHTML = ""; hits = []; return; }
-      hits = [];
-      for (var i = 0; i < idx.length && hits.length < 8; i++) if (hay[i].indexOf(q) >= 0) hits.push(idx[i]);
-      out.innerHTML = hits.length ? hits.map(function (r) { return '<li><a href="' + esc(link(r[3])) + '">' + thumb(r) + '<span class="sg-t"><b>' + esc(r[0]) + '</b>' + (r[2] === "成分" ? "" : '<small>' + esc(r[2]) + '</small>') + "</span></a></li>"; }).join("")
-        : '<li class="none">見つかりませんでした。商品名の一部や、成分名でも探せます（例：グリセリン）。</li>';
-      out.hidden = false;
-      if (window.RK && window.RK.scan) window.RK.scan();
+      hits = []; shown = STEP;
+      for (var i = 0; i < idx.length; i++) if (hay[i].indexOf(q) >= 0) hits.push(idx[i]);
+      paint();
     }
     inp.addEventListener("input", find);
     form.addEventListener("submit", function (e) { e.preventDefault(); find(); if (hits.length === 1) location.href = link(hits[0][3]); else if (hits.length) out.querySelector("a").focus(); });

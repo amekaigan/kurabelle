@@ -654,3 +654,18 @@ h1 .aka{font-size:.72em;font-weight:700}
 .st-lv.lv-hu{background:#e2f2e6;color:#1f5a32}
 .st-lv.lv-an,.st-lv.lv-ce{background:#f4e8dc;color:#6b4220}
 @media (prefers-color-scheme:dark){.st-lv.lv-ev{background:#23364d;color:#cfe0f5}.st-lv.lv-hu{background:#1f3a28;color:#cdebd5}.st-lv.lv-an,.st-lv.lv-ce{background:#3d2c1d;color:#f0dcc6}}
+
+/* 成分ページ：見出しの上に余白（2026-12-08、ユーザーの指示）・商品をカテゴリごとに */
+.ing>section{margin-top:48px}
+.ing>section.q4{margin-top:14px}
+.ing>section>h2{margin-bottom:14px}
+.ipc-nav{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.ipc-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid var(--line2);border-radius:999px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:700;font-size:15px}
+.ipc-nav a span{font-size:13px;color:var(--ink3);font-weight:500}
+.ipc{margin-top:28px;scroll-margin-top:80px}
+.ipc h3{display:flex;align-items:baseline;gap:10px;font-size:19px;margin:0 0 10px}
+.ipc h3 span{font-size:14px;color:var(--ink3);font-weight:500}
+.ipc-more{margin-top:10px}
+.ipc-more summary{list-style:none;cursor:pointer;display:flex;justify-content:center;align-items:center;min-height:48px;border-radius:12px;background:var(--hl-soft);font-weight:700}
+.ipc-more summary::-webkit-details-marker{display:none}
+.ipc-more[open] summary{display:none}

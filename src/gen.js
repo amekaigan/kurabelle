@@ -762,7 +762,7 @@ ING_PAGES.forEach(g => {
     + (altGroup.length ? `成分表で「${altGroup.slice(0, 3).join("」「")}」と書かれる仲間の成分もまとめて数えています。` : "");
   const desc = `${fullName}とは？${altTxt}${answer}入っている商品${g.uses.length}件を成分表での位置つきで紹介。${faqQ ? `よくある疑問（${faqQ}）にも。` : ""}`;
   write(u, pageTitle, desc, r => `
-<article>
+<article class="ing">
   <p class="eyebrow">成分</p>
   <h1>${esc(g.name)}${aka ? `<span class="aka">（${esc(aka)}）</span>` : ""}<span class="sub">とは</span></h1>
   <div class="row"><span class="role big" style="--c:var(${ROLE_C(g.role)})">${esc(ROLE_N(g.role))}</span>${tagTxt.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>
@@ -822,8 +822,15 @@ ING_PAGES.forEach(g => {
   ${(() => { const n = noteOf(g.name); return n && n.faq ? `<section class="ifaq"><h2>${esc(aka || g.name)}のよくある疑問</h2>${n.faq.map((o, i) => `<details class="qa-d"${i === 0 ? " open" : ""}><summary class="qa-q"><span class="qa-i" aria-hidden="true">Q</span><span>${esc(o.q)}</span></summary><p>${esc(o.a)}</p></details>`).join("")}</section><script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: n.faq.map(o => ({ "@type": "Question", name: o.q, acceptedAnswer: { "@type": "Answer", text: o.a } })) }).replace(/</g, "\\u003c")}</script>` : ""; })()}
   <section id="ing-products"><h2>${esc(g.name)}が入っている商品（${g.uses.length}件）</h2>
     <p class="small muted">「◯番目／全◯成分」は成分表での位置です。化粧品では前のほうほど配合量が多い目安になります。医薬部外品は配合量の順とは限りません。「有効成分として配合」は、医薬部外品の有効成分として表示されているものです（有効成分は成分表の先頭に別枠で書かれるため、位置は出していません）。</p>
-    <div class="plist">${top.map(({ x, pos, of, active, raw }) => { const rn = raw ? C.norm(raw) : "", shown = rn && C.key(rn) !== C.key(g.name) ? `・表示名「${esc(rn)}」` : "";
-      return productCard(x, r, (active ? `有効成分として配合（全${of}成分）` : `${pos}番目／全${of}成分`) + shown, { posOnly: true }); }).join("")}</div>
+    ${(() => { /* 2026-12-08（ユーザーの指示）：商品をカテゴリごとにまとめる。シャンプーを調べている人は洗顔料などをあまり見ないため。
+         上にカテゴリのボタン（件数つき）を並べ、押すとそのカテゴリへ。カテゴリは件数の多い順。8件を超える分は「残り◯件を見る」で開く */
+      const card = ({ x, pos, of, active, raw }) => { const rn = raw ? C.norm(raw) : "", shown = rn && C.key(rn) !== C.key(g.name) ? `・表示名「${esc(rn)}」` : "";
+        return productCard(x, r, (active ? `有効成分として配合（全${of}成分）` : `${pos}番目／全${of}成分`) + shown, { posOnly: true }); };
+      const groups = CAT_ORDER.map(c => ({ c, L: top.filter(o => o.x.p.category === c) })).filter(o => o.L.length).sort((a, b) => b.L.length - a.L.length);
+      if (groups.length < 2) return `<div class="plist">${top.map(card).join("")}</div>`;
+      const FIRST = 8;
+      return `<nav class="ipc-nav" aria-label="カテゴリで絞る">${groups.map(o => `<a href="#ip-${esc(o.c)}">${esc(CAT_N[o.c])}<span class="mono">${o.L.length}</span></a>`).join("")}</nav>`
+        + groups.map(o => `<div class="ipc" id="ip-${esc(o.c)}"><h3>${esc(CAT_N[o.c])}<span class="mono">${o.L.length}件</span></h3><div class="plist">${o.L.slice(0, FIRST).map(card).join("")}</div>${o.L.length > FIRST ? `<details class="ipc-more"><summary>${esc(CAT_N[o.c])}の残り${o.L.length - FIRST}件を見る</summary><div class="plist">${o.L.slice(FIRST).map(card).join("")}</div></details>` : ""}</div>`).join(""); })()}
   </section>
   ${same.length ? `<section><h2>似た働きの成分</h2><div class="tags">${same.map(h => `<a class="tagl" href="${r(ingUrl.get(h.name))}">${esc(h.name)}<span class="mono">${h.uses.length}</span></a>`).join("")}</div></section>` : ""}
 </article>`, { crumbs: [["トップ", ""], ["成分", "ingredients/"], [g.name, u]] });

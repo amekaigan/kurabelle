@@ -405,6 +405,10 @@ const shopTag = x => shops(x).map(s => destOf(s).tag).filter((v, i, a) => a.inde
 const shopNote = () => `広告リンクです。紹介料は点数・順位に関係しません。価格は各サイトでご確認ください。`;   /* 2026-10-24 ユーザーの指定で短くした */
 /* 商品ページの購入ボックス：PRの札・ボタン（縦に並べる）・説明文をひとつの枠に入れる（2026-10-24 ユーザーの指定） */
 const buyBox = (x, r) => `<div class="buybox"><span class="pr-tag">PR</span>${shops(x).map(s => `<a class="rk-buy" href="${esc(s.url)}" data-buy="${esc(x.p.id)}" data-shop="${s.dest === "amazon" ? "amazon" : "direct"}" rel="sponsored noopener" target="_blank">${destOf(s).btn}</a>${s.pixel ? `<img class="px" src="${esc(s.pixel)}" width="1" height="1" alt="">` : ""}`).join("")}<p class="pr-note">${shopNote(x)}<a href="${r("about/")}#ad">広告について</a></p></div>`;
+/* 購入ボタン（2026-12-08、成分ページの「点数が高い3つ」でも使うため前に移した） */
+const buyLink = (x, r) => isDirect(x)
+  ? shopBtns(x)
+  : useRk(x) ? rkBtn(x) : "";
 const useRk = x => (RK_ON || PREVIEW) && !isDirect(x);
 const rkKey = x => x.p.jan || `${x.p.brand || ""} ${x.p.name}`.trim();
 const ownImg = x => (isDirect(x) && x.p.shop.img) || x.p.img || "";   /* 運営者が用意した商品画像（メーカー直販の素材、または差し替え用） */
@@ -568,6 +572,39 @@ function exploreBlock(x, r) {
   return `<section class="explore"><h2>この商品から、ほかの商品を探す</h2>${rows.map(([h, b]) => `<div class="ex-row"><p class="ex-h">${esc(h)}</p><div class="tags">${b}</div></div>`).join("")}<p class="small muted">数字は、その一覧に入っている商品の数です。</p></section>`;
 }
 
+/* 2026-12-08（ユーザーと決定：商品ページを成分表のデータから自動で厚くする。効果は書かず、数えるだけ） */
+/* 成分の役割の内訳：色の帯に、何の役割が何種類かを添える */
+const mixLegend = x => { const cnt = {}; x.a.items.forEach(i => { const r = C.compRole(i); cnt[r] = (cnt[r] || 0) + 1; });
+  return `<ul class="mix-lg">${C.ROLE_ORDER.filter(r => cnt[r]).map(r => `<li><i style="background:var(${ROLE_C(r)})"></i>${esc(ROLE_N(r))}<b class="mono">${cnt[r]}</b></li>`).join("")}</ul>`; };
+/* このカテゴリでは珍しい成分：同じカテゴリの登録商品のうち、入っている商品が1割以下の成分。水・辞書にない成分は除く */
+const CAT_ING = new Map();
+P.forEach(x => { const m = CAT_ING.get(x.p.category) || new Map(); new Set(x.names).forEach(n => m.set(n, (m.get(n) || 0) + 1)); CAT_ING.set(x.p.category, m); });
+function rareBlock(x, r) {
+  const cat = x.p.category, m = CAT_ING.get(cat), N = P.filter(y => y.p.category === cat).length;
+  if (!m || N < 10) return "";
+  const seen = new Set(), L = [];
+  x.a.items.forEach(it => { if (seen.has(it.name) || ["base", "unk"].includes(C.compRole(it))) return; seen.add(it.name); const k = m.get(it.name) || 0; if (k / N <= 0.1) L.push({ it, k }); });
+  if (!L.length) return "";
+  L.sort((a, b) => a.k - b.k);
+  return `<section class="rare"><h2>${esc(CAT_N[cat])}の中では珍しい成分</h2><p class="small muted">クラベルに登録している${esc(CAT_N[cat])}${N}件のうち、入っている商品が1割以下の成分です。この商品の特徴が出やすいところです。</p>
+  <ul class="rare-l">${L.slice(0, 10).map(({ it, k }) => { const u = ingUrl.get(it.name), nm = esc(C.norm(it.raw));
+    return `<li>${u ? `<a href="${r(u)}">${nm}</a>` : `<span>${nm}</span>`}<span class="role" style="--c:var(${ROLE_C(C.compRole(it))})">${esc(ROLE_N(C.compRole(it)))}</span><span class="rare-n mono">${N}件中${k}件</span></li>`; }).join("")}</ul></section>`;
+}
+/* いちばん成分が近い商品との違い：共通の割合と、どちらか一方にだけ入っている成分（水などの基剤は除く） */
+function diffBlock(x, r) {
+  const t = similar(x, 8).find(o => o.s < 0.999); if (!t || t.s < 0.3) return ""; /* 全成分が同じ商品（香り違いなど）は飛ばす */
+  const y = t.y, B = new Set(y.names), A = new Set(x.names);
+  const pick = (it, other) => !other.has(it.name) && !["base", "unk"].includes(C.compRole(it));
+  const uniq = (L, other) => { const seen = new Set(); return L.filter(it => pick(it, other) && !seen.has(it.name) && seen.add(it.name)); };
+  const onlyX = uniq(x.a.items, B), onlyY = uniq(y.a.items, A);
+  const chip = it => { const u = ingUrl.get(it.name), nm = esc(C.norm(it.raw)); return u ? `<a class="tagl" href="${r(u)}">${nm}</a>` : `<span class="tagl plain">${nm}</span>`; };
+  const col = (h, L) => `<div class="df-c"><p class="df-h">${h}<span class="mono">${L.length}種類</span></p>${L.length ? `<div class="tags">${L.slice(0, 8).map(chip).join("")}${L.length > 8 ? `<span class="small muted">ほか${L.length - 8}種類</span>` : ""}</div>` : `<p class="small muted">ありません。</p>`}</div>`;
+  return `<section class="diff"><h2>いちばん成分が近い商品との違い</h2>
+  <a class="df-y" href="${r(y.url)}">${imgSlot(y, "thumb")}<span><small>${esc(y.p.brand || "")}</small><b>${esc(y.p.name)}</b></span>${scoreBadge(y)}</a>
+  <div class="df-bar" role="img" aria-label="共通の成分${Math.round(t.s * 100)}%"><span class="st"><i style="width:${Math.round(t.s * 100)}%"></i></span><b class="mono">共通 ${Math.round(t.s * 100)}%</b></div>
+  <div class="df-g">${col("この商品だけ", onlyX)}${col("あちらだけ", onlyY)}</div>
+  <p class="small muted">水などの土台になる成分は除いています。入っている・いないは、良い・悪いではありません。</p></section>`;
+}
 /* ---------- 商品ページ ---------- */
 const jpDate = d => { const m = String(d || "").match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${+m[1]}年${+m[2]}月${+m[3]}日` : esc(d || ""); };
 const offBlock = (x, r) => { const d = x.p.discontinued || {};
@@ -597,7 +634,7 @@ const offBlock = (x, r) => { const d = x.p.discontinued || {};
   ${reviewBlock(x)}
   ${featOfBlock(x, r)}
   <section><h2>全成分と、それぞれの役割</h2>
-    ${mix(x)}
+    ${mix(x)}${mixLegend(x)}
     <p class="small muted">${p.kind === "quasi" ? `${x.a.items.some(i => i.active) ? '<span class="actkey"></span>青い行が有効成分。' : ""}その他の成分は、配合量の順とは限りません。` : "配合量の多い順です（1%以下は順不同）。"}</p>
     <div class="scroll"><table class="ings"><thead><tr><th>#</th><th>成分名</th><th>役割</th></tr></thead><tbody>
     ${x.a.items.map((it, i) => { const u = ingUrl.get(it.name); const nm = esc(C.norm(it.raw));
@@ -609,6 +646,8 @@ const offBlock = (x, r) => { const d = x.p.discontinued || {};
     <p class="small muted">商品を選ぶときに「入っているか」を確かめる人が多い成分です。好みで選ぶための目印で、危険かどうかを示すものではありません。</p>
     <ul class="flags">${flags.map(([n, on, d]) => `<li class="${on ? "on" : "off"}"><span aria-label="${on ? "入っている" : "入っていない"}">${on ? "●" : "－"}</span><b>${esc(n)}</b><small>${esc(d)}</small></li>`).join("")}</ul>
   </section>
+  ${x.off ? "" : rareBlock(x, r)}
+  ${x.off ? "" : diffBlock(x, r)}
   ${cmpOf(x).length ? `<section><h2>どっちが合う？近い商品と比べる</h2><div class="clist">${cmpOf(x).map(c => { const o = c.a === x ? c.b : c.a; return cmpCard(c, r, `${o.p.name}と比べる`); }).join("")}</div></section>` : ""}
   ${x.off ? "" : `<section><h2>成分が似ている${esc(catN)}</h2><div class="plist">${similar(x, 4).map(({ y, s }) => productCard(y, r, `共通の成分 ${Math.round(s * 100)}%`)).join("")}</div></section>`}
   ${exploreBlock(x, r)}
@@ -723,6 +762,13 @@ function careOf(g, n) {
   return { lv: 0, t: "一般的な使い方では、特に知られた注意点はありません。香料・清涼剤・アルコール・強めの洗浄成分など、気にする人が多い成分にも当たりません。" };
 }
 
+/* 2026-12-08（ユーザーと決定：成分ページから商品へつなぐ道を短く）：カテゴリごとに、点数が高い3つを購入ボタンつきで先頭に出す。
+   点数は成分表を数えたもので、紹介料では並べ替えない（10章）。製造終了品・点数のない商品は出さない。3件未満のカテゴリは出さない */
+function topPicks(L, r, catN) {
+  const T = L.filter(x => !x.off && x.match != null && buyLink(x, r)).sort((a, b) => b.match - a.match).slice(0, 3);
+  if (L.length < 4 || T.length < 2) return "";
+  return `<div class="tpk"><p class="tpk-h">この成分が入っている${esc(catN)}で、点数が高い${T.length}つ</p>${T.map((x, i) => `<div class="tpk-c"><a class="tpk-a" href="${r(x.url)}"><span class="tpk-n mono">${i + 1}</span>${imgSlot(x, "thumb")}<span class="tpk-t"><small>${esc(x.p.brand || "")}</small><b>${esc(x.p.name)}</b></span>${scoreBadge(x)}</a><div class="acts">${buyLink(x, r)}</div></div>`).join("")}<p class="small muted">点数は成分表を決まったルールで数えたもので、効果や使い心地ではありません。リンクは広告で、点数や順位には影響しません。</p></div>`;
+}
 ING_PAGES.forEach(g => {
   const u = ingUrl.get(g.name);
   const others = [...g.aliases].filter(a => C.key(a) !== C.key(g.name));
@@ -827,10 +873,10 @@ ING_PAGES.forEach(g => {
       const card = ({ x, pos, of, active, raw }) => { const rn = raw ? C.norm(raw) : "", shown = rn && C.key(rn) !== C.key(g.name) ? `・表示名「${esc(rn)}」` : "";
         return productCard(x, r, (active ? `有効成分として配合（全${of}成分）` : `${pos}番目／全${of}成分`) + shown, { posOnly: true }); };
       const groups = CAT_ORDER.map(c => ({ c, L: top.filter(o => o.x.p.category === c) })).filter(o => o.L.length).sort((a, b) => b.L.length - a.L.length);
-      if (groups.length < 2) return `<div class="plist">${top.map(card).join("")}</div>`;
+      if (groups.length < 2) return `${topPicks(top.map(u => u.x), r, groups[0] ? CAT_N[groups[0].c] : "")}<div class="plist">${top.map(card).join("")}</div>`;
       const FIRST = 8;
       return `<nav class="ipc-nav" aria-label="カテゴリで絞る">${groups.map(o => `<a href="#ip-${esc(o.c)}">${esc(CAT_N[o.c])}<span class="mono">${o.L.length}</span></a>`).join("")}</nav>`
-        + groups.map(o => `<div class="ipc" id="ip-${esc(o.c)}"><h3>${esc(CAT_N[o.c])}<span class="mono">${o.L.length}件</span></h3><div class="plist">${o.L.slice(0, FIRST).map(card).join("")}</div>${o.L.length > FIRST ? `<details class="ipc-more"><summary>${esc(CAT_N[o.c])}の残り${o.L.length - FIRST}件を見る</summary><div class="plist">${o.L.slice(FIRST).map(card).join("")}</div></details>` : ""}</div>`).join(""); })()}
+        + groups.map(o => `<div class="ipc" id="ip-${esc(o.c)}"><h3>${esc(CAT_N[o.c])}<span class="mono">${o.L.length}件</span></h3>${topPicks(o.L.map(u => u.x), r, CAT_N[o.c])}<div class="plist">${o.L.slice(0, FIRST).map(card).join("")}</div>${o.L.length > FIRST ? `<details class="ipc-more"><summary>${esc(CAT_N[o.c])}の残り${o.L.length - FIRST}件を見る</summary><div class="plist">${o.L.slice(FIRST).map(card).join("")}</div></details>` : ""}</div>`).join(""); })()}
   </section>
   ${same.length ? `<section><h2>似た働きの成分</h2><div class="tags">${same.map(h => `<a class="tagl" href="${r(ingUrl.get(h.name))}">${esc(h.name)}<span class="mono">${h.uses.length}</span></a>`).join("")}</div></section>` : ""}
 </article>`, { crumbs: [["トップ", ""], ["成分", "ingredients/"], [g.name, u]] });
@@ -864,9 +910,6 @@ ${(() => { const L = [...CMP.values()].filter(c => c.a.p.brand === b && c.b.p.br
 /* ---------- AとBの違い ----------
    2026-10-22 ユーザーの指摘で作り直し：長い商品名を見出しにしない／点数とグラフで「読まなくても分かる」／
    「で、どっちが合うの？」に答える（成分表から見た向き・不向きを言い切る。効果は約束しない） */
-const buyLink = (x, r) => isDirect(x)
-  ? shopBtns(x)
-  : useRk(x) ? rkBtn(x) : "";
 const ingList = (L, r) => L.length ? `<div class="tags">${L.map(it => { const u = ingUrl.get(it.name); const nm = esc(C.norm(it.raw)); return u ? `<a class="tagl" href="${r(u)}">${nm}</a>` : `<span class="tagl plain">${nm}</span>`; }).join("")}</div>` : `<p class="small muted">ありません。</p>`;
 /* 観点ごとに「こんな人に」。成分表から見た処方の傾向として書き、効果は書かない */
 const REC = {

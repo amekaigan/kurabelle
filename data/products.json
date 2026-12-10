@@ -9604,7 +9604,8 @@
    "shop": {
     "asp": "accesstrade",
     "url": "https://h.accesstrade.net/sp/cc?rk=0100ou1z00p103",
-    "pixel": "https://h.accesstrade.net/sp/rr?rk=0100ou1z00p103"
+    "pixel": "https://h.accesstrade.net/sp/rr?rk=0100ou1z00p103",
+    "img": "assets/products/shin-botanical-scalp-shampoo.webp"
    }
   }
  ]

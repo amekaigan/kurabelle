@@ -764,6 +764,42 @@ function careOf(g, n) {
   return { lv: 0, t: "一般的な使い方では、特に知られた注意点はありません。香料・清涼剤・アルコール・強めの洗浄成分など、気にする人が多い成分にも当たりません。" };
 }
 
+/* ---------- シミができるまでの流れと、シミを防ぐ有効成分が働く場所（2026-12-12、ユーザーと決定） ----------
+   分類は、日本で承認された美白の有効成分を働く場所ごとに分けた総説（Ando ほか 2010）による。
+   効能は「メラニンの生成を抑え、シミ・ソバカスを防ぐ」の範囲で、「消す」「治す」とは書かない。病名は出さない */
+const SPOT_SRC = [{ label: "Ando H, Matsui MS, Ichihashi M「Quasi-drugs developed in Japan for the prevention or treatment of hyperpigmentary disorders」Int J Mol Sci 2010;11:2566-2575（訂正 2010;11:2699-2700）", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC2920561/", date: "2026-12-12" }];
+const SPOT_FLOW = [
+  { i: "sun", h: "紫外線を浴びる", t: "シミの出発点です。" },
+  { i: "msg", h: "肌の細胞が「メラニンをつくれ」と合図を出す", t: "紫外線を受けた肌の表面の細胞から、合図になる物質が出ます。", ing: ["トラネキサム酸", "カモミラET"] },
+  { i: "fac", h: "メラニンをつくる細胞が、メラニンをつくる", t: "酵素（チロシナーゼ）の働きで、メラニンができます。", ing: ["アスコルビルグルコシド", "アルブチン"] },
+  { i: "pass", h: "できたメラニンが、肌の細胞に渡される", t: "メラニンの粒が、まわりの肌の細胞へ受け渡されます。", ing: ["ナイアシンアミド"] },
+  { i: "dot", h: "肌にたまって、シミとして見える", t: "ふつうは肌の生まれ変わりとともに外へ出ていきますが、たまると目に見えるようになります。" }];
+const SPOT_ING = new Set(SPOT_FLOW.flatMap(o => o.ing || []));
+const SPOT_ICO = {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+  msg: '<path d="M4 5h16v10H9l-5 4z"/><path d="M12 8v3M12 13.5v.5"/>',
+  fac: '<circle cx="12" cy="12" r="7"/><circle cx="10" cy="11" r="1.4"/><circle cx="14" cy="13" r="1.4"/><circle cx="12" cy="9" r="1"/>',
+  pass: '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="12" r="3"/><path d="M9.5 12h5M12.5 10l2 2-2 2"/>',
+  dot: '<path d="M4 16c3-4 13-4 16 0"/><circle cx="12" cy="11" r="2.5"/>' };
+function spotFlow(r, here) {
+  const chip = n => { const u = ingUrl.get(n); const lb = n === "アスコルビルグルコシド" ? "ビタミンC誘導体（アスコルビルグルコシド）" : n;
+    return n === here ? `<b class="sf-ing me">${esc(lb)}<small>このページ</small></b>` : u ? `<a class="sf-ing" href="${r(u)}">${esc(lb)}</a>` : `<span class="sf-ing">${esc(lb)}</span>`; };
+  return `<ol class="sflow">${SPOT_FLOW.map((o, k) => `<li class="sf${(o.ing || []).includes(here) ? " hit" : ""}"><span class="sf-n mono">${k + 1}</span><span class="sf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SPOT_ICO[o.i]}</svg></span><div class="sf-b"><p class="sf-h">${esc(o.h)}</p><p class="sf-t">${esc(o.t)}</p>${o.ing ? `<p class="sf-at"><span>ここで働くと言われる有効成分</span>${o.ing.map(chip).join("")}</p>` : ""}</div></li>`).join("")}</ol>
+  <p class="qa-src">分類の出典：${SPOT_SRC.map(o => `<a href="${esc(o.url)}" rel="nofollow noopener" target="_blank">${esc(o.label)}</a>`).join("")}（${esc(SPOT_SRC[0].date)}確認）。働く場所は研究で言われているもので、商品を使ったときの効果を示すものではありません。</p>`;
+}
+function spotBlock(g, r) {
+  if (!SPOT_ING.has(g.name)) return "";
+  /* 特集のデータは後ろで読み込むため、ここでは features.json を直接読む（flow: "spot" の特集へつなぐ） */
+  const fs_ = (() => { try { return (JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "data/features.json"), "utf8")).features || []).filter(f => f.flow === "spot"); } catch (e) { return []; } })();
+  return `<section class="spot" id="ig-spot"><h2>シミができるまでと、${esc(g.name)}が働く場所</h2>
+  ${spotFlow(r, g.name)}
+  <div class="sp-notes">
+    <div class="sp-n"><p class="sp-h"><span class="sp-k">防ぐ</span>と<span class="sp-k off">消す</span>は違う</p><p>薬用の商品に認められている効能は「メラニンの生成を抑え、シミ・ソバカスを防ぐ」です。できてしまったシミを消すことは表示されていません。続けて使うことで、これからできるのを防ぐためのものです。気になるシミがあるときは、皮膚科で相談できます。</p></div>
+    <div class="sp-n"><p class="sp-h"><span class="sp-k">紫外線対策</span>と一緒に</p><p>上の図のとおり、シミの出発点は紫外線です。シミを防ぐ成分の研究でも、日焼け止めと組み合わせた試験が行われています。薬用のスキンケアは、日焼け止めなどの紫外線対策と合わせて考えるものです。</p></div>
+  </div>
+  ${fs_.length ? `<div class="tags sp-go">${fs_.map(f => `<a class="tagl" href="${r(f.path || `features/${f.id}/`)}">${esc(f.short)}の商品を比べる →</a>`).join("")}</div>` : ""}
+</section>`;
+}
 /* 2026-12-12（ユーザーの指摘）：成分ページの下の診断の案内は、その成分が入っている商品でいちばん多いカテゴリにする
    （以前はどの成分でもシャンプーだった）。診断のあるカテゴリを優先し、なければいちばん多いカテゴリ（近い診断に回る） */
 function ingCat(g) {
@@ -824,6 +860,7 @@ ING_PAGES.forEach(g => {
   ${(() => { /* 2026-12-08（ユーザーの指示）：成分名で調べに来た人の4つの疑問（何に効く・どのくらい・ほかとの違い・研究）に、先にひと言で答える */
     const n = noteOf(g.name); if (!n || !n.q4) return "";
     return `<section class="q4" aria-label="よくある4つの疑問に先に答えます">${n.q4.map(o => `<div class="q4-c"><p class="q4-h"><span class="ig-ic" style="--c:var(${ROLE_C(g.role)})">${icoSvg(o.i)}</span>${esc(o.h)}</p><p>${esc(o.t)}</p>${o.a ? `<a class="q4-a" href="#${esc(o.a)}">くわしく<span aria-hidden="true">↓</span></a>` : ""}</div>`).join("")}</section>`; })()}
+  ${spotBlock(g, r)}
   ${(() => { const n = noteOf(g.name), rg = regOf(g.name), acts = actsOf(g, n), feel = feelOf(g, n), care = careOf(g, n), tt = tatoeOf(g, n);
     const srcs = [...(n && n.src || []), ...(rg.none ? [] : [KSRC])];
     const derived = !(n && n.acts && n.care);
@@ -1169,7 +1206,7 @@ ${cmp ? tabSec(r) : ""}
 ${aio ? `<section><h2 id="fc-what">そもそも、オールインワンとは</h2>
 <div class="fstep"><div><span class="fsl">ふつうのお手入れ</span><span class="fss"><i>化粧水</i><em aria-hidden="true">→</em><i>乳液</i><em aria-hidden="true">→</em><i>クリーム</i></span></div><div><span class="fsl">オールインワン</span><span class="fss"><i class="on">これ1つ</i></span></div></div>
 <p>洗顔のあとに化粧水・乳液・クリームと何本も重ねるのは面倒、という人のために、その役割を1つにまとめた商品です。メーカーは「1品で5役」のように、何の役割を兼ねるかを表示しています。</p>
-<p>このページの${n}商品は、${nMin}役から${nMax}役まで。形はジェル・クリーム・乳液・化粧水とさまざまで、同じ「オールインワン」でも、つけ心地や入っている成分はかなり違います。下の早見表と選び方で、自分に合いそうなものを絞り込めます。</p></section>` : f.what ? `<section><h2 id="fc-what">${esc(f.what.h)}</h2>${f.what.steps ? `<div class="fstep">${f.what.steps.map(([a, b]) => `<div><span class="fsl">${esc(a)}</span><span class="fss"><i class="${/薬用/.test(a) ? "on" : ""}">${esc(b)}</i></span></div>`).join("")}</div>` : ""}${f.what.paras.map(t => `<p>${esc(fill(t).replace("{acts}", actsTxt).replace("{nAct}", actGroups.length))}</p>`).join("")}</section>` : ""}
+<p>このページの${n}商品は、${nMin}役から${nMax}役まで。形はジェル・クリーム・乳液・化粧水とさまざまで、同じ「オールインワン」でも、つけ心地や入っている成分はかなり違います。下の早見表と選び方で、自分に合いそうなものを絞り込めます。</p></section>` : f.what ? `<section><h2 id="fc-what">${esc(f.what.h)}</h2>${f.what.steps ? `<div class="fstep">${f.what.steps.map(([a, b]) => `<div><span class="fsl">${esc(a)}</span><span class="fss"><i class="${/薬用/.test(a) ? "on" : ""}">${esc(b)}</i></span></div>`).join("")}</div>` : ""}${f.what.paras.map(t => `<p>${esc(fill(t).replace("{acts}", actsTxt).replace("{nAct}", actGroups.length))}</p>`).join("")}</section>` : ""}${f.flow === "spot" ? `<section class="spot"><h2 id="fc-flow">シミができるまでと、有効成分が働く場所</h2><p>有効成分によって、働くと言われている場所が違います。同じ「シミ・ソバカスを防ぐ」でも、中身の違いはここにあります。</p>${spotFlow(r, null)}</section>` : ""}
 ${cmp ? "" : tabSec(r)}
 ${aio ? `<h3>何の役割を1つにまとめている？</h3><p class="small muted">●が、メーカー・販売店の説明で兼ねるとしている役割です。</p>
 <div class="scroll ftab frole"><table><thead><tr><th scope="col">商品</th>${F_ROLE_COLS.map(([nm]) => `<th scope="col">${esc(nm)}</th>`).join("")}<th scope="col">合計</th></tr></thead><tbody>${L.slice().sort((a, b) => (b.n || 0) - (a.n || 0)).map(it => roleRow(it, r)).join("")}</tbody></table></div>` : ""}${cmp ? "" : "</section>"}

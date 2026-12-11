@@ -215,6 +215,7 @@
     },
     {
       "id": "mens-spot",
+      "flow": "spot",
       "short": "メンズのシミ対策",
       "title": "メンズのシミ対策スキンケアおすすめ比較",
       "h1": "メンズのシミ対策スキンケアおすすめ{n}選、有効成分でくらべる",
@@ -463,6 +464,7 @@
     },
     {
       "id": "spot",
+      "flow": "spot",
       "path": "concerns/spot/",
       "inList": false,
       "who": "男女兼用を含む",

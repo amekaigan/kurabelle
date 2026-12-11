@@ -661,6 +661,9 @@ const ICO = {
   palette: '<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-2 0-3h2a5 5 0 0 0 5-5c0-4.5-4-8-9-8z"/><circle cx="8" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="10" r="1.2"/>',
   star: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'
 };
+/* 2026-12-08：成分ページの「4つの疑問」用 */
+ICO.scale = '<path d="M12 3v18M6 21h12"/><path d="M5 7h14"/><path d="M5 7l-3 7a3.5 3.5 0 0 0 6 0zM19 7l-3 7a3.5 3.5 0 0 0 6 0z"/>';
+ICO.book = '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h7"/>';
 const icoSvg = k => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k] || ICO.spark}</svg>`;
 const ACT = {
   wash: ["bubble", "汚れを落とす"], mildSurf: ["bubble", "やさしく洗う"], strongSurf: ["bubble", "泡立てて洗う"], sebum: ["bubble", "皮脂を落とす"],
@@ -759,10 +762,13 @@ ING_PAGES.forEach(g => {
     + (altGroup.length ? `成分表で「${altGroup.slice(0, 3).join("」「")}」と書かれる仲間の成分もまとめて数えています。` : "");
   const desc = `${fullName}とは？${altTxt}${answer}入っている商品${g.uses.length}件を成分表での位置つきで紹介。${faqQ ? `よくある疑問（${faqQ}）にも。` : ""}`;
   write(u, pageTitle, desc, r => `
-<article>
+<article class="ing">
   <p class="eyebrow">成分</p>
   <h1>${esc(g.name)}${aka ? `<span class="aka">（${esc(aka)}）</span>` : ""}<span class="sub">とは</span></h1>
   <div class="row"><span class="role big" style="--c:var(${ROLE_C(g.role)})">${esc(ROLE_N(g.role))}</span>${tagTxt.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>
+  ${(() => { /* 2026-12-08（ユーザーの指示）：成分名で調べに来た人の4つの疑問（何に効く・どのくらい・ほかとの違い・研究）に、先にひと言で答える */
+    const n = noteOf(g.name); if (!n || !n.q4) return "";
+    return `<section class="q4" aria-label="よくある4つの疑問に先に答えます">${n.q4.map(o => `<div class="q4-c"><p class="q4-h"><span class="ig-ic" style="--c:var(${ROLE_C(g.role)})">${icoSvg(o.i)}</span>${esc(o.h)}</p><p>${esc(o.t)}</p>${o.a ? `<a class="q4-a" href="#${esc(o.a)}">くわしく<span aria-hidden="true">↓</span></a>` : ""}</div>`).join("")}</section>`; })()}
   ${(() => { const n = noteOf(g.name), rg = regOf(g.name), acts = actsOf(g, n), feel = feelOf(g, n), care = careOf(g, n), tt = tatoeOf(g, n);
     const srcs = [...(n && n.src || []), ...(rg.none ? [] : [KSRC])];
     const derived = !(n && n.acts && n.care);
@@ -782,6 +788,23 @@ ING_PAGES.forEach(g => {
     return (same.length ? `<p class="small">同じ成分の別の表示名：${same.map(esc).join("、")}<br><span class="muted">化粧品と医薬部外品では、同じ成分でも表示名が違うことがあります。</span></p>` : "")
       + (grouped.length ? `<p class="small">クラベルでは、次の表示名もこの成分の仲間としてまとめて数えています：${grouped.map(esc).join("、")}<br><span class="muted">似た働きの成分を1つにまとめているもので、同じ成分とは限りません。</span></p>` : ""); })()}
   ${(() => { const n = noteOf(g.name); return n && n.points ? `<section class="ipoints"><h2>知っておくと分かりやすいこと</h2><ul>${n.points.map(t => `<li>${esc(t)}</li>`).join("")}</ul></section>` : ""; })()}
+  ${(() => { /* 2026-12-08：同じ働きの成分とくらべる表。件数は商品データから数える */
+    const n = noteOf(g.name); if (!n || !n.vs) return "";
+    const pg = nm => ING_PAGES.find(h => C.key(h.name) === C.key(nm)) || (ING.get(nm) || null);
+    const rows = n.vs.rows.map(o => { const h = pg(o.n), uses = h ? h.uses : [], act = uses.filter(u => u.active).length; return { o, h, cnt: uses.length, act, me: h === g }; });
+    const mx = Math.max(1, ...rows.map(x => x.cnt));
+    return `<section class="ivs" id="ig-vs"><h2>${esc(g.name)}と、似た成分をくらべる</h2>
+    <div class="vs-list">${rows.map(({ o, h, cnt, act, me }) => `<div class="vs-c${me ? " me" : ""}"><p class="vs-n">${me ? `<b>${esc(o.n)}</b><span class="vs-me">このページ</span>` : h && ingUrl.has(h.name) ? `<a href="${r(ingUrl.get(h.name))}">${esc(o.n)}</a>` : `<b>${esc(o.n)}</b>`}</p>
+      <div class="vs-bar"><span class="st"><i style="width:${Math.round(cnt / mx * 100)}%"></i></span><b class="mono">${cnt}件</b></div><p class="small muted vs-sub">クラベルの登録商品に入っている数${act ? `（うち薬用の有効成分として${act}件）` : ""}</p>
+      <dl>${n.vs.cols.map((c, i) => `<dt>${esc(c)}</dt><dd>${esc(o.c[i] || "－")}</dd>`).join("")}</dl></div>`).join("")}</div>
+    ${n.vs.note ? `<p class="small muted">${esc(n.vs.note)}</p>` : ""}
+    <p class="qa-src">出典：${n.vs.src.map(o => `<a href="${esc(o.url)}" rel="nofollow noopener" target="_blank">${esc(o.label)}</a>`).join("・")}（${esc(n.vs.src.map(o => o.date).sort().pop())}確認）。</p></section>`; })()}
+  ${(() => { /* 2026-12-08：研究ではどう見られているか。研究の種類（評価・人・動物）を色の札で見せる。商品のおすすめとは切り離す */
+    const n = noteOf(g.name); if (!n || !n.study) return "";
+    const LV = { "評価": "安全性の評価", "人": "人での研究", "動物": "動物での研究", "細胞": "細胞での研究" };
+    return `<section class="istudy" id="ig-study"><h2>研究では、どう見られている？</h2>
+    <ol class="st-list">${n.study.map(o => `<li class="st-c"><p class="st-h"><span class="st-lv lv-${esc({ "評価": "ev", "人": "hu", "動物": "an", "細胞": "ce" }[o.lv] || "ev")}">${esc(LV[o.lv] || o.lv)}</span>${esc(o.h)}</p><p>${esc(o.t)}</p><p class="small"><a href="${esc(o.src.url)}" rel="nofollow noopener" target="_blank">${esc(o.src.label)}</a></p></li>`).join("")}</ol>
+    <p class="small muted">研究の結果は、このページの商品を使ったときの効果を示すものではありません。化粧品は効能を表示できず、薬用の商品の効能はパッケージに表示されたものです。</p></section>`; })()}
   <section class="idata"><h2>数字で見る${esc(g.name)}</h2>
     <p class="big-stat"><b class="mono">${g.uses.length}</b><span>件に入っている<small>（登録している${P.length}件のうち）</small></span></p>
     <div class="cbars">${catStat.map(o => `<div class="cbar"><span class="cl-n">${esc(CAT_N[o.cat])}</span><span class="st"><i style="width:${o.pct}%"></i></span><b class="mono">${o.pct}%</b><small class="mono">${o.k}/${o.n}</small></div>`).join("")}</div>
@@ -799,8 +822,15 @@ ING_PAGES.forEach(g => {
   ${(() => { const n = noteOf(g.name); return n && n.faq ? `<section class="ifaq"><h2>${esc(aka || g.name)}のよくある疑問</h2>${n.faq.map((o, i) => `<details class="qa-d"${i === 0 ? " open" : ""}><summary class="qa-q"><span class="qa-i" aria-hidden="true">Q</span><span>${esc(o.q)}</span></summary><p>${esc(o.a)}</p></details>`).join("")}</section><script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: n.faq.map(o => ({ "@type": "Question", name: o.q, acceptedAnswer: { "@type": "Answer", text: o.a } })) }).replace(/</g, "\\u003c")}</script>` : ""; })()}
   <section id="ing-products"><h2>${esc(g.name)}が入っている商品（${g.uses.length}件）</h2>
     <p class="small muted">「◯番目／全◯成分」は成分表での位置です。化粧品では前のほうほど配合量が多い目安になります。医薬部外品は配合量の順とは限りません。「有効成分として配合」は、医薬部外品の有効成分として表示されているものです（有効成分は成分表の先頭に別枠で書かれるため、位置は出していません）。</p>
-    <div class="plist">${top.map(({ x, pos, of, active, raw }) => { const rn = raw ? C.norm(raw) : "", shown = rn && C.key(rn) !== C.key(g.name) ? `・表示名「${esc(rn)}」` : "";
-      return productCard(x, r, (active ? `有効成分として配合（全${of}成分）` : `${pos}番目／全${of}成分`) + shown, { posOnly: true }); }).join("")}</div>
+    ${(() => { /* 2026-12-08（ユーザーの指示）：商品をカテゴリごとにまとめる。シャンプーを調べている人は洗顔料などをあまり見ないため。
+         上にカテゴリのボタン（件数つき）を並べ、押すとそのカテゴリへ。カテゴリは件数の多い順。8件を超える分は「残り◯件を見る」で開く */
+      const card = ({ x, pos, of, active, raw }) => { const rn = raw ? C.norm(raw) : "", shown = rn && C.key(rn) !== C.key(g.name) ? `・表示名「${esc(rn)}」` : "";
+        return productCard(x, r, (active ? `有効成分として配合（全${of}成分）` : `${pos}番目／全${of}成分`) + shown, { posOnly: true }); };
+      const groups = CAT_ORDER.map(c => ({ c, L: top.filter(o => o.x.p.category === c) })).filter(o => o.L.length).sort((a, b) => b.L.length - a.L.length);
+      if (groups.length < 2) return `<div class="plist">${top.map(card).join("")}</div>`;
+      const FIRST = 8;
+      return `<nav class="ipc-nav" aria-label="カテゴリで絞る">${groups.map(o => `<a href="#ip-${esc(o.c)}">${esc(CAT_N[o.c])}<span class="mono">${o.L.length}</span></a>`).join("")}</nav>`
+        + groups.map(o => `<div class="ipc" id="ip-${esc(o.c)}"><h3>${esc(CAT_N[o.c])}<span class="mono">${o.L.length}件</span></h3><div class="plist">${o.L.slice(0, FIRST).map(card).join("")}</div>${o.L.length > FIRST ? `<details class="ipc-more"><summary>${esc(CAT_N[o.c])}の残り${o.L.length - FIRST}件を見る</summary><div class="plist">${o.L.slice(FIRST).map(card).join("")}</div></details>` : ""}</div>`).join(""); })()}
   </section>
   ${same.length ? `<section><h2>似た働きの成分</h2><div class="tags">${same.map(h => `<a class="tagl" href="${r(ingUrl.get(h.name))}">${esc(h.name)}<span class="mono">${h.uses.length}</span></a>`).join("")}</div></section>` : ""}
 </article>`, { crumbs: [["トップ", ""], ["成分", "ingredients/"], [g.name, u]] });

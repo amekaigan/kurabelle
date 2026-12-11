@@ -625,3 +625,48 @@ h1 .aka{font-size:.72em;font-weight:700}
 /* 比較の一覧（2026-12-02）：ブランドを開くと比較の組がリンクで並ぶ */
 .cmp-links{list-style:none;margin:0;padding:0 14px 12px;display:grid;gap:4px}
 .cmp-links a{display:block;padding:8px 0;font-size:15px;line-height:1.5}
+
+/* 成分ページ：4つの疑問・似た成分とくらべる・研究（2026-12-08） */
+.q4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 4px}
+.q4-c{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 12px 10px;display:flex;flex-direction:column}
+.q4-h{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-weight:700;font-size:16px}
+.q4-h .ig-ic{width:34px;height:34px;flex:none}
+.q4-c>p:not(.q4-h){font-size:14px;line-height:1.65;margin:0 0 6px;color:var(--ink2)}
+.q4-a{margin-top:auto;font-size:14px;font-weight:700;color:var(--ink);text-decoration:none;align-self:flex-start;padding:4px 0}
+.vs-list{display:grid;gap:10px}
+.vs-c{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
+.vs-c.me{background:var(--hl-soft);border-color:var(--hl)}
+.vs-n{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px;font-size:16px}
+.vs-me{font-size:12px;font-weight:700;background:var(--ink);color:var(--card);border-radius:999px;padding:2px 8px}
+.vs-bar{display:flex;align-items:center;gap:10px}
+.vs-bar .st{flex:1;height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.vs-bar .st i{display:block;height:100%;background:var(--ink);border-radius:5px}
+.vs-sub{margin:4px 0 8px}
+.vs-c dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:14px}
+.vs-c dt{color:var(--ink3);font-weight:700;white-space:nowrap}
+.vs-c dd{margin:0;line-height:1.6}
+.st-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.st-c{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
+.st-c p{margin:0 0 6px;line-height:1.7}
+.st-c p:last-child{margin:0}
+.st-h{font-weight:700;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.st-lv{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px}
+.st-lv.lv-ev{background:#e3ecf7;color:#23466e}
+.st-lv.lv-hu{background:#e2f2e6;color:#1f5a32}
+.st-lv.lv-an,.st-lv.lv-ce{background:#f4e8dc;color:#6b4220}
+@media (prefers-color-scheme:dark){.st-lv.lv-ev{background:#23364d;color:#cfe0f5}.st-lv.lv-hu{background:#1f3a28;color:#cdebd5}.st-lv.lv-an,.st-lv.lv-ce{background:#3d2c1d;color:#f0dcc6}}
+
+/* 成分ページ：見出しの上に余白（2026-12-08、ユーザーの指示）・商品をカテゴリごとに */
+.ing>section{margin-top:48px}
+.ing>section.q4{margin-top:14px}
+.ing>section>h2{margin-bottom:14px}
+.ipc-nav{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.ipc-nav a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid var(--line2);border-radius:999px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:700;font-size:15px}
+.ipc-nav a span{font-size:13px;color:var(--ink3);font-weight:500}
+.ipc{margin-top:28px;scroll-margin-top:80px}
+.ipc h3{display:flex;align-items:baseline;gap:10px;font-size:19px;margin:0 0 10px}
+.ipc h3 span{font-size:14px;color:var(--ink3);font-weight:500}
+.ipc-more{margin-top:10px}
+.ipc-more summary{list-style:none;cursor:pointer;display:flex;justify-content:center;align-items:center;min-height:48px;border-radius:12px;background:var(--hl-soft);font-weight:700}
+.ipc-more summary::-webkit-details-marker{display:none}
+.ipc-more[open] summary{display:none}

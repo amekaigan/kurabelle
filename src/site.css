@@ -703,3 +703,27 @@ h1 .aka{font-size:.72em;font-weight:700}
 .tpk-t small{color:var(--ink3);font-size:13px}
 .tpk-c .acts{margin-top:8px}
 .tpk>p.small{margin:0}
+
+/* シミができるまでの流れ（2026-12-12） */
+.sflow{list-style:none;margin:8px 0 6px;padding:0;display:grid;gap:0}
+.sf{display:grid;grid-template-columns:26px 44px 1fr;gap:10px;align-items:start;padding:12px;border-radius:14px;position:relative}
+.sf+.sf::before{content:"";position:absolute;left:24px;top:-8px;width:2px;height:16px;background:var(--line2)}
+.sf.hit{background:var(--hl-soft);outline:2px solid var(--hl)}
+.sf-n{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--card);display:grid;place-items:center;font-size:14px;font-weight:700;margin-top:8px}
+.sf-ic{width:44px;height:44px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);display:grid;place-items:center;color:var(--ink)}
+.sf-ic svg{width:26px;height:26px}
+.sf-b p{margin:0}
+.sf-h{font-weight:700;line-height:1.5}
+.sf-t{font-size:14px;color:var(--ink2);line-height:1.6;margin-top:2px!important}
+.sf-at{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px!important}
+.sf-at>span{width:100%;font-size:12px;color:var(--ink3);font-weight:700}
+.sf-ing{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border-radius:999px;background:var(--card);border:1.5px solid var(--line2);font-size:14px;font-weight:700;color:var(--ink);text-decoration:none}
+.sf-ing.me{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.sf-ing small{font-size:11px;font-weight:500;opacity:.8}
+.sp-notes{display:grid;gap:10px;margin:14px 0}
+.sp-n{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
+.sp-n p{margin:0;line-height:1.7}
+.sp-h{font-weight:700;margin-bottom:6px!important}
+.sp-k{display:inline-block;padding:1px 10px;border-radius:999px;background:var(--hl);color:var(--ink);margin:0 2px}
+.sp-k.off{background:var(--line);color:var(--ink2);text-decoration:line-through}
+.sp-go{margin-top:6px}

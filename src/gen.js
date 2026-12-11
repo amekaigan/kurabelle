@@ -530,7 +530,9 @@ function leadText(x) {
 }
 function similar(x, n) {
   const A = new Set(x.names);
-  return P.filter(y => y !== x && y.p.category === x.p.category).map(y => { const B = new Set(y.names); let i = 0; A.forEach(v => B.has(v) && i++); return { y, s: i / (A.size + B.size - i) }; })
+  /* 2026-12-12：成分の種類が同じでも並び順（配合量の目安）が違えば別の処方なので、100%と出さず99%で止める */
+  const same = y => x.a.items.length === y.a.items.length && x.a.items.every((it, i) => it.name === y.a.items[i].name);
+  return P.filter(y => y !== x && y.p.category === x.p.category).map(y => { const B = new Set(y.names); let i = 0; A.forEach(v => B.has(v) && i++); const j = i / (A.size + B.size - i); return { y, s: j >= 1 && !same(y) ? 0.99 : j }; })
     .sort((a, b) => b.s - a.s).slice(0, n);
 }
 
@@ -592,7 +594,7 @@ function rareBlock(x, r) {
 }
 /* いちばん成分が近い商品との違い：共通の割合と、どちらか一方にだけ入っている成分（水などの基剤は除く） */
 function diffBlock(x, r) {
-  const t = similar(x, 8).find(o => o.s < 0.999); if (!t || t.s < 0.3) return ""; /* 全成分が同じ商品（香り違いなど）は飛ばす */
+  const t = similar(x, 8).find(o => o.s < 0.995); if (!t || t.s < 0.3) return ""; /* 全成分が同じ・並び順だけ違う商品は、違いの成分が出ないので飛ばす */
   const y = t.y, B = new Set(y.names), A = new Set(x.names);
   const pick = (it, other) => !other.has(it.name) && !["base", "unk"].includes(C.compRole(it));
   const uniq = (L, other) => { const seen = new Set(); return L.filter(it => pick(it, other) && !seen.has(it.name) && seen.add(it.name)); };

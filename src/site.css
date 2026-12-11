@@ -642,9 +642,9 @@ h1 .aka{font-size:.72em;font-weight:700}
 .vs-bar .st{flex:1;height:10px;background:var(--line);border-radius:5px;overflow:hidden}
 .vs-bar .st i{display:block;height:100%;background:var(--ink);border-radius:5px}
 .vs-sub{margin:4px 0 8px}
-.vs-c dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:14px}
-.vs-c dt{color:var(--ink3);font-weight:700;white-space:nowrap}
-.vs-c dd{margin:0;line-height:1.6}
+.vs-c dl{margin:0;font-size:15px}
+.vs-c dt{color:var(--ink3);font-weight:700;font-size:13px;margin-top:10px}
+.vs-c dd{margin:2px 0 0;line-height:1.65}
 .st-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .st-c{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
 .st-c p{margin:0 0 6px;line-height:1.7}

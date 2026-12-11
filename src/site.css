@@ -670,3 +670,36 @@ h1 .aka{font-size:.72em;font-weight:700}
 .ipc-more summary{list-style:none;cursor:pointer;display:flex;justify-content:center;align-items:center;min-height:48px;border-radius:12px;background:var(--hl-soft);font-weight:700}
 .ipc-more summary::-webkit-details-marker{display:none}
 .ipc-more[open] summary{display:none}
+
+/* 商品ページ：役割の内訳・珍しい成分・近い商品との違い／成分ページ：点数が高い3つ（2026-12-08） */
+.mix-lg{list-style:none;margin:8px 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+.mix-lg li{display:inline-flex;align-items:center;gap:6px}
+.mix-lg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.mix-lg b{font-weight:700}
+.rare-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rare-l li{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
+.rare-l li>a,.rare-l li>span:first-child{font-weight:700;flex:1 1 auto;min-width:0}
+.rare-n{font-size:13px;color:var(--ink3)}
+.df-y{display:flex;align-items:center;gap:12px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;text-decoration:none;color:var(--ink)}
+.df-y .thumb{width:56px;height:56px}
+.df-y>span{flex:1;min-width:0;display:flex;flex-direction:column}
+.df-y small{color:var(--ink3);font-size:13px}
+.df-bar{display:flex;align-items:center;gap:10px;margin:12px 0}
+.df-bar .st{flex:1;height:12px;background:var(--line);border-radius:6px;overflow:hidden}
+.df-bar .st i{display:block;height:100%;background:var(--ink)}
+.df-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.df-c{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+.df-h{font-weight:700;display:flex;justify-content:space-between;gap:8px;margin:0 0 8px}
+.df-h span{font-size:13px;color:var(--ink3);font-weight:500}
+.df-c .tags{gap:6px}
+@media (max-width:520px){.df-g{grid-template-columns:1fr}}
+.tpk{background:var(--hl-soft);border-radius:16px;padding:12px;margin:0 0 14px;display:grid;gap:8px}
+.tpk-h{font-weight:700;margin:0}
+.tpk-c{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+.tpk-a{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.tpk-a .thumb{width:56px;height:56px}
+.tpk-n{width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--card);font-size:14px;font-weight:700}
+.tpk-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.tpk-t small{color:var(--ink3);font-size:13px}
+.tpk-c .acts{margin-top:8px}
+.tpk>p.small{margin:0}

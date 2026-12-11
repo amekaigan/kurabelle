@@ -791,7 +791,7 @@ function spotBlock(g, r) {
   if (!SPOT_ING.has(g.name)) return "";
   /* 特集のデータは後ろで読み込むため、ここでは features.json を直接読む（flow: "spot" の特集へつなぐ） */
   const fs_ = (() => { try { return (JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "data/features.json"), "utf8")).features || []).filter(f => f.flow === "spot"); } catch (e) { return []; } })();
-  return `<section class="spot" id="ig-spot"><h2>シミができるまでと、${esc(g.name)}が働く場所</h2>
+  return `<section class="spot" id="ig-spot"><h2>シミができるまでと、${esc((noteOf(g.name) || {}).aka || g.name)}が働く場所</h2>
   ${spotFlow(r, g.name)}
   <div class="sp-notes">
     <div class="sp-n"><p class="sp-h"><span class="sp-k">防ぐ</span>と<span class="sp-k off">消す</span>は違う</p><p>薬用の商品に認められている効能は「メラニンの生成を抑え、シミ・ソバカスを防ぐ」です。できてしまったシミを消すことは表示されていません。続けて使うことで、これからできるのを防ぐためのものです。気になるシミがあるときは、皮膚科で相談できます。</p></div>
@@ -885,17 +885,17 @@ ING_PAGES.forEach(g => {
     const pg = nm => ING_PAGES.find(h => C.key(h.name) === C.key(nm)) || (ING.get(nm) || null);
     const rows = n.vs.rows.map(o => { const h = pg(o.n), uses = h ? h.uses : [], act = uses.filter(u => u.active).length; return { o, h, cnt: uses.length, act, me: h === g }; });
     const mx = Math.max(1, ...rows.map(x => x.cnt));
-    return `<section class="ivs" id="ig-vs"><h2>${esc(g.name)}と、似た成分をくらべる</h2>
-    <div class="vs-list">${rows.map(({ o, h, cnt, act, me }) => `<div class="vs-c${me ? " me" : ""}"><p class="vs-n">${me ? `<b>${esc(o.n)}</b><span class="vs-me">このページ</span>` : h && ingUrl.has(h.name) ? `<a href="${r(ingUrl.get(h.name))}">${esc(o.n)}</a>` : `<b>${esc(o.n)}</b>`}</p>
+    return `<section class="ivs" id="ig-vs"><h2>${esc(n.aka || g.name)}と、似た成分をくらべる</h2>
+    <div class="vs-list">${rows.map(({ o, h, cnt, act, me }) => `<div class="vs-c${me ? " me" : ""}"><p class="vs-n">${me ? `<b>${esc(o.l || o.n)}</b><span class="vs-me">このページ</span>` : h && ingUrl.has(h.name) ? `<a href="${r(ingUrl.get(h.name))}">${esc(o.l || o.n)}</a>` : `<b>${esc(o.l || o.n)}</b>`}</p>
       <div class="vs-bar"><span class="st"><i style="width:${Math.round(cnt / mx * 100)}%"></i></span><b class="mono">${cnt}件</b></div><p class="small muted vs-sub">クラベルの登録商品に入っている数${act ? `（うち薬用の有効成分として${act}件）` : ""}</p>
       <dl>${n.vs.cols.map((c, i) => `<dt>${esc(c)}</dt><dd>${esc(o.c[i] || "－")}</dd>`).join("")}</dl></div>`).join("")}</div>
     ${n.vs.note ? `<p class="small muted">${esc(n.vs.note)}</p>` : ""}
     <p class="qa-src">出典：${n.vs.src.map(o => `<a href="${esc(o.url)}" rel="nofollow noopener" target="_blank">${esc(o.label)}</a>`).join("・")}（${esc(n.vs.src.map(o => o.date).sort().pop())}確認）。</p></section>`; })()}
   ${(() => { /* 2026-12-08：研究ではどう見られているか。研究の種類（評価・人・動物）を色の札で見せる。商品のおすすめとは切り離す */
     const n = noteOf(g.name); if (!n || !n.study) return "";
-    const LV = { "評価": "安全性の評価", "人": "人での研究", "動物": "動物での研究", "細胞": "細胞での研究" };
+    const LV = { "評価": "安全性の評価", "人": "人での研究", "動物": "動物での研究", "細胞": "細胞での研究", "総説": "研究のまとめ", "メーカー": "メーカーの研究発表" };
     return `<section class="istudy" id="ig-study"><h2>研究では、どう見られている？</h2>
-    <ol class="st-list">${n.study.map(o => `<li class="st-c"><p class="st-h"><span class="st-lv lv-${esc({ "評価": "ev", "人": "hu", "動物": "an", "細胞": "ce" }[o.lv] || "ev")}">${esc(LV[o.lv] || o.lv)}</span>${esc(o.h)}</p><p>${esc(o.t)}</p><p class="small"><a href="${esc(o.src.url)}" rel="nofollow noopener" target="_blank">${esc(o.src.label)}</a></p></li>`).join("")}</ol>
+    <ol class="st-list">${n.study.map(o => `<li class="st-c"><p class="st-h"><span class="st-lv lv-${esc({ "評価": "ev", "人": "hu", "動物": "an", "細胞": "ce", "総説": "ev", "メーカー": "ce" }[o.lv] || "ev")}">${esc(LV[o.lv] || o.lv)}</span>${esc(o.h)}</p><p>${esc(o.t)}</p><p class="small"><a href="${esc(o.src.url)}" rel="nofollow noopener" target="_blank">${esc(o.src.label)}</a></p></li>`).join("")}</ol>
     <p class="small muted">研究の結果は、このページの商品を使ったときの効果を示すものではありません。化粧品は効能を表示できず、薬用の商品の効能はパッケージに表示されたものです。</p></section>`; })()}
   <section class="idata"><h2>数字で見る${esc(g.name)}</h2>
     <p class="big-stat"><b class="mono">${g.uses.length}</b><span>件に入っている<small>（登録している${P.length}件のうち）</small></span></p>

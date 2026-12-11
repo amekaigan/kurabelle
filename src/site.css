@@ -245,6 +245,7 @@ table.ings tr:last-child td{border-bottom:0}
 .sugg .thumb{width:60px;height:60px;border-radius:10px}   /* 検索結果のサムネイル（2026-12-08） */
 .sugg .thumb.ing{background:var(--hl-soft);color:var(--ink2);font-size:13px;font-weight:700;letter-spacing:.05em}
 .sugg a span{font-size:13px;color:var(--ink3);flex:none}
+.sugg .more button{display:block;width:100%;min-height:var(--tap);padding:12px 16px;border:0;background:var(--hl-soft);color:var(--ink);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .sugg .none{padding:14px 16px;color:var(--ink2);font-size:15px}
 .sec-h{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-bottom:12px}
 .sec-h h2{margin:0}

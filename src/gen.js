@@ -764,6 +764,13 @@ function careOf(g, n) {
   return { lv: 0, t: "一般的な使い方では、特に知られた注意点はありません。香料・清涼剤・アルコール・強めの洗浄成分など、気にする人が多い成分にも当たりません。" };
 }
 
+/* 2026-12-12（ユーザーの指摘）：成分ページの下の診断の案内は、その成分が入っている商品でいちばん多いカテゴリにする
+   （以前はどの成分でもシャンプーだった）。診断のあるカテゴリを優先し、なければいちばん多いカテゴリ（近い診断に回る） */
+function ingCat(g) {
+  const cnt = {}; new Set(g.uses.map(u => u.x)).forEach(x => { if (x.off) return; const c = x.p.category; cnt[c] = (cnt[c] || 0) + 1; }); /* 1商品1件。製造終了品は数えない */
+  const order = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([c]) => c);
+  return order.find(c => QUIZ[c]) || order[0];
+}
 /* 2026-12-08（ユーザーと決定：成分ページから商品へつなぐ道を短く）：カテゴリごとに、点数が高い3つを購入ボタンつきで先頭に出す。
    点数は成分表を数えたもので、紹介料では並べ替えない（10章）。製造終了品・点数のない商品は出さない。3件未満のカテゴリは出さない */
 function topPicks(L, r, catN) {
@@ -881,7 +888,7 @@ ING_PAGES.forEach(g => {
         + groups.map(o => `<div class="ipc" id="ip-${esc(o.c)}"><h3>${esc(CAT_N[o.c])}<span class="mono">${o.L.length}件</span></h3>${topPicks(o.L.map(u => u.x), r, CAT_N[o.c])}<div class="plist">${o.L.slice(0, FIRST).map(card).join("")}</div>${o.L.length > FIRST ? `<details class="ipc-more"><summary>${esc(CAT_N[o.c])}の残り${o.L.length - FIRST}件を見る</summary><div class="plist">${o.L.slice(FIRST).map(card).join("")}</div></details>` : ""}</div>`).join(""); })()}
   </section>
   ${same.length ? `<section><h2>似た働きの成分</h2><div class="tags">${same.map(h => `<a class="tagl" href="${r(ingUrl.get(h.name))}">${esc(h.name)}<span class="mono">${h.uses.length}</span></a>`).join("")}</div></section>` : ""}
-</article>`, { crumbs: [["トップ", ""], ["成分", "ingredients/"], [g.name, u]] });
+</article>`, { crumbs: [["トップ", ""], ["成分", "ingredients/"], [g.name, u]], cat: ingCat(g) });
 });
 
 /* 成分の一覧 */

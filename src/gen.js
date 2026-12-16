@@ -240,7 +240,7 @@ const WORRIES = [
     lead: "医薬部外品（薬用）で、「メラニンの生成を抑え、シミ・ソバカスを防ぐ」などの効能が表示されているスキンケアです。",
     rule: "メーカーの説明に「シミ」「ソバカス」「メラニン」の言葉がある、保湿クリーム・乳液・洗顔料。この効能は、できてしまったシミを消すという意味ではありません。",
     pick: x => (x.p.category === "skincare" || x.p.category === "facewash") && descHas(x, /シミ|メラニン|ソバカス|そばかす/) },
-  { id: "dry", icon: "i-dry", short: "乾燥・小じわ", hint: "保湿クリーム・乳液", n: "乾燥・小じわが気になるときの保湿クリーム・乳液",
+  { id: "dry", icon: "i-dry", short: "乾燥・カサつき", hint: "保湿クリーム・乳液", n: "乾燥・カサつきが気になるときの保湿クリーム・乳液",
     lead: "メーカーが、乾燥やうるおいに向けた商品だと説明している保湿クリーム・乳液・ジェルです。",
     rule: "保湿クリーム・乳液のうち、メーカーの説明に「乾燥」「小じわ」「うるおい」「潤い」の言葉があるもの。化粧品で「乾燥による小じわを目立たなくする」と表示するには、決められた試験で確かめる必要があります。",
     pick: x => x.p.category === "skincare" && descHas(x, /乾燥|小じわ|うるお|潤い/) }
@@ -1008,7 +1008,7 @@ CMP.forEach(c => {
   const forWho = (lab, R, cls, only) => `<div class="fw ${cls}">${R.length && !near ? `<p class="fw-h"><b>${esc(lab)}</b> が合う人</p><ul class="chk">${R.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p class="fw-h"><b>${esc(lab)}</b> だけに入っている成分</p>${diffChips(only)}`}</div>`;
   const bar = (n, v, cls) => `<div class="sbar ${cls}"><span class="sl">${n}</span><span class="st"><i style="width:${v}%"></i></span><b class="mono">${v}</b></div>`;
   const tot = common.length + onlyA.length + onlyB.length || 1;
-  const mark = on => on ? `<span class="mk-on" aria-label="入っている">●</span>` : `<span class="mk-off" aria-label="入っていない">－</span>`;
+  const mark = on => on ? `<span class="yn y" aria-label="入っている">あり</span>` : `<span class="yn n" aria-label="入っていない">なし</span>`; // 2026-12-16 あり／なしを色の違う札に（ユーザーの指摘）
   write(c.url, title, desc, r => `
 <article class="cmp">
   <p class="eyebrow">どっちが合う？${c.br ? "　" + esc(c.br) : ""}</p>
@@ -1023,7 +1023,7 @@ CMP.forEach(c => {
     <p class="small muted">5点満点。<a href="${r("about/scoring/")}">点数のつけ方</a></p></section>` : ""}
   <section><h2>よく気にされる成分</h2><div class="scroll"><table class="ings cmp-t"><thead><tr><th></th><th class="ca">${esc(la)}</th><th class="cb">${esc(lb)}</th></tr></thead><tbody>
     ${FLAGS.map(([t, n]) => `<tr${a.tags.has(t) !== b.tags.has(t) ? ' class="diff"' : ""}><td>${esc(n)}</td><td>${mark(a.tags.has(t))}</td><td>${mark(b.tags.has(t))}</td></tr>`).join("")}
-    </tbody></table></div><p class="small muted">● 入っている　－ 入っていない　色つきの行は違いがあるところ（良い・悪いではありません）</p></section>
+    </tbody></table></div><p class="small muted"><span class="yn y">あり</span> 入っている　<span class="yn n">なし</span> 入っていない　色つきの行は違いがあるところ（良い・悪いではありません）</p></section>
   <section><h2>成分の違い</h2>
     <div class="vbar" role="img" aria-label="共通${common.length}種類、${esc(la)}だけ${onlyA.length}種類、${esc(lb)}だけ${onlyB.length}種類"><i class="va" style="flex:${onlyA.length}"></i><i class="vc" style="flex:${common.length}"></i><i class="vb" style="flex:${onlyB.length}"></i></div>
     <div class="vleg"><span class="a"><b class="mono">${onlyA.length}</b>${esc(la)}だけ</span><span class="c"><b class="mono">${common.length}</b>共通</span><span class="b"><b class="mono">${onlyB.length}</b>${esc(lb)}だけ</span></div>
@@ -1166,11 +1166,13 @@ FEATURES_ON.forEach(f => {
     ["o", "そのほか", [["nosil", "ノンシリコン", it => !it.x.tags.has("silicone")], ["nofr", "香料なし", it => !it.x.tags.has("fragrance")], ["nomen", "メントールなし", it => !it.x.tags.has("menthol")]]],
     WHO] : [
     ["t", "タイプ", tgs.map(o => [o.nm, o.nm, it => tgOf(it) === o.nm])],
-    ["a", "美白の有効成分", actGroups.map((o, i) => [/トラネキサム|ナイアシンアミド|ビタミンC|カモミラ/.test(o.d) ? "a" + i : "", o.d.replace(/（.*）/, ""), it => o.l.includes(it)]).filter(o => o[0])],
+    ["a", "美白の有効成分", f.flow !== "spot" ? [] : actGroups.map((o, i) => [/トラネキサム|ナイアシンアミド|ビタミンC|カモミラ/.test(o.d) ? "a" + i : "", o.d.replace(/（.*）/, ""), it => o.l.includes(it)]).filter(o => o[0])], // 美白の絞り込みはシミの特集だけ（2026-12-16、乾燥の悩みのページで出ないように）
     WHO]).map(([g, nm, opts]) => [g, nm, opts.filter(o => L.some(o[2]))]).filter(o => o[2].length);
   const dat = it => cmp ? ` data-f="${FGS.flatMap(([g, , opts]) => opts.filter(o => o[2](it)).map(o => g + ":" + o[0])).join(" ")}"` : "";
-  const rowOf = (it, r) => `<tr${dat(it)}><th scope="row">${link(it, r)}</th><td>${esc(it.type)}</td>${cmp ? `<td>${whoOf(it) === "men" ? "メンズ" : "男女兼用"}</td>` : ""}${aio ? `<td class="mono">${it.n ? it.n + "役" : "―"}</td>` : ""}${cmp && allQ ? "" : `<td>${it.x.p.kind === "quasi" ? `<span class="fq">薬用</span>` : "化粧品"}</td>`}<td class="fa">${activesOf(it.x).map(esc).join("<br>") || "―"}</td>${F_FLAGS.map(([t]) => `<td>${it.x.tags.has(t) ? "あり" : `<span class="fn">なし</span>`}</td>`).join("")}</tr>`;
-  const roleRow = (it, r) => `<tr><th scope="row">${link(it, r)}</th>${F_ROLE_COLS.map(([nm, re]) => `<td>${it.roles.some(v => re.test(v)) ? `<span class="fd" title="${esc(nm)}">●</span>` : it.roles.length ? `<span class="fe">・</span>` : ""}</td>`).join("")}<td class="mono">${it.n ? it.n + "役" : "―"}${it.roles.length ? "" : `<small>内訳の表示なし</small>`}</td></tr>`;
+  /* 2026-12-16 ユーザーの指摘「表が見づらい」：商品名の横に画像、タイプは短い名前、あり／なしは色の違う札。スマホでは1商品1枚のカードに組み替える（CSS） */
+  const ynOf = (t, nm, on) => `<td class="fyn" data-l="${esc(nm)}"><span class="yn ${on ? "y" : "n"}">${on ? "あり" : "なし"}</span></td>`;
+  const rowOf = (it, r) => `<tr${dat(it)}><th scope="row"><a class="fpn" href="${r(it.x.url)}">${imgSlot(it.x, "thumb")}<span>${esc(nameOf(it))}</span></a></th><td class="ftp"><span class="ch">${esc(tgOf(it) === "その他" ? it.type : tgOf(it))}</span></td>${cmp ? `<td class="ftp"><span class="ch${whoOf(it) === "men" ? " ch-m" : ""}">${whoOf(it) === "men" ? "メンズ" : "男女兼用"}</span></td>` : ""}${aio ? `<td class="ftp"><span class="ch mono">${it.n ? it.n + "役" : "―"}</span></td>` : ""}${cmp && allQ ? "" : `<td class="ftp">${it.x.p.kind === "quasi" ? `<span class="fq">薬用</span>` : `<span class="ch">化粧品</span>`}</td>`}<td class="fa" data-l="有効成分">${activesOf(it.x).map(esc).join("<br>") || "―"}</td>${F_FLAGS.map(([t, nm]) => ynOf(t, nm, it.x.tags.has(t))).join("")}</tr>`;
+  const roleRow = (it, r) => `<tr><th scope="row">${link(it, r)}</th>${it.roles.length ? F_ROLE_COLS.map(([nm, re]) => it.roles.some(v => re.test(v)) ? `<td class="r1" data-l="${esc(nm)}"><span class="fd" title="${esc(nm)}">●</span></td>` : `<td class="r0"><span class="fe">・</span></td>`).join("") : `<td colspan="${F_ROLE_COLS.length}" class="fnone">内訳の表示なし</td>`}<td class="mono rn">${it.n ? it.n + "役" : "―"}</td></tr>`;
   /* 目的別の1本：同じ商品が重ならないよう、上から順に、まだ選んでいない中でいちばん当てはまるものを選ぶ */
   const used = new Set(), pick = (l, key) => { const c = l.filter(it => !used.has(it)).sort((a, b) => key(b) - key(a) || (b.x.match || 0) - (a.x.match || 0))[0]; if (c) used.add(c); return c; };
   const conc = [];
@@ -1189,8 +1191,8 @@ FEATURES_ON.forEach(f => {
   const fbtn = (g, v, t, k) => `<button type="button" class="fch" data-g="${g}" data-v="${esc(v)}" aria-pressed="${v === "" ? "true" : "false"}">${esc(t)}${k != null ? `<span class="mono">${k}</span>` : ""}</button>`;
   const filterBar = () => `<div class="ffil" id="ffil">${FGS.map(([g, nm, opts]) => `<div class="ffg" role="group" aria-label="${esc(nm)}で絞り込む"><span class="ffl">${esc(nm)}</span>${fbtn(g, "", "すべて")}${opts.map(o => fbtn(g, o[0], o[1], L.filter(o[2]).length)).join("")}</div>`).join("\n")}
 <p class="ffn" aria-live="polite"><b class="mono" id="ffc">${n}</b>件を表示中</p></div>`;
-  const tabSec = r => `<section><h2 id="fc-table">${cmp ? `${n}商品を比べる` : "まず早見表で"}</h2><p class="small muted">${cmp ? `${FGS.map(o => o[1].replace("美白の", "")).join("・")}で絞り込めます。` : ""}商品名から全成分のページへ進めます。${cmp ? "表は横にスクロールできます。" : ""}</p>
-${cmp ? filterBar() : ""}<div class="scroll ftab"><table><thead><tr><th scope="col">商品</th><th scope="col">タイプ</th>${cmp ? `<th scope="col">対象</th>` : ""}${aio ? `<th scope="col">何役</th>` : ""}${cmp && allQ ? "" : `<th scope="col">区分</th>`}<th scope="col">有効成分</th>${F_FLAGS.map(([, nm]) => `<th scope="col">${nm}</th>`).join("")}</tr></thead><tbody>${sorted.map(it => rowOf(it, r)).join("")}</tbody></table></div>${cmp ? `<p class="small"><a href="#fc-list">1商品ずつの説明を見る↓</a>　<a href="#fc-what">${esc(f.what ? f.what.h : "まとめ")}を読む↓</a></p></section>` : ""}`;
+  const tabSec = r => `<section><h2 id="fc-table">${cmp ? `${n}商品を比べる` : "まず早見表で"}</h2><p class="small muted">${cmp ? `${FGS.map(o => o[1].replace("美白の", "")).join("・")}で絞り込めます。` : ""}商品名から全成分のページへ進めます。</p>
+${cmp ? filterBar() : ""}<div class="scroll ftab fcards"><table><thead><tr><th scope="col">商品</th><th scope="col">タイプ</th>${cmp ? `<th scope="col">対象</th>` : ""}${aio ? `<th scope="col">何役</th>` : ""}${cmp && allQ ? "" : `<th scope="col">区分</th>`}<th scope="col">有効成分</th>${F_FLAGS.map(([, nm]) => `<th scope="col">${nm}</th>`).join("")}</tr></thead><tbody>${sorted.map(it => rowOf(it, r)).join("")}</tbody></table></div><p class="small muted fyn-note"><span class="yn y">あり</span>は成分表に入っている、<span class="yn n">なし</span>は入っていない、という意味で、良い悪いではありません。</p>${cmp ? `<p class="small"><a href="#fc-list">1商品ずつの説明を見る↓</a>　<a href="#fc-what">${esc(f.what ? f.what.h : "まとめ")}を読む↓</a></p></section>` : ""}`;
   const relLinks = r => (f.related || []).map(o => { const g = FEATURES_ON.find(v => v.id === o.id); return g ? `<a class="tagl" href="${r(featureUrl(g))}">${esc(o.text)}（${g.L.length}件）→</a>` : ""; }).join("") + (f.links || []).map(o => `<a class="tagl" href="${r(o.u)}">${esc(o.text)}→</a>`).join("");
   const h1 = (f.h1 || f.title).replace("{n}", n);
   write(u, f.seoTitle ? f.seoTitle.replace("{n}", n) : `${f.title}｜${n}商品`, f.seoDesc ? f.seoDesc.replace("{n}", n) : `${f.lead.replace(/。.*$/, "。")}男性向けの${n}商品を成分で比べられます。`, r => `
@@ -1209,7 +1211,7 @@ ${aio ? `<section><h2 id="fc-what">そもそも、オールインワンとは</h
 <p>このページの${n}商品は、${nMin}役から${nMax}役まで。形はジェル・クリーム・乳液・化粧水とさまざまで、同じ「オールインワン」でも、つけ心地や入っている成分はかなり違います。下の早見表と選び方で、自分に合いそうなものを絞り込めます。</p></section>` : f.what ? `<section><h2 id="fc-what">${esc(f.what.h)}</h2>${f.what.steps ? `<div class="fstep">${f.what.steps.map(([a, b]) => `<div><span class="fsl">${esc(a)}</span><span class="fss"><i class="${/薬用/.test(a) ? "on" : ""}">${esc(b)}</i></span></div>`).join("")}</div>` : ""}${f.what.paras.map(t => `<p>${esc(fill(t).replace("{acts}", actsTxt).replace("{nAct}", actGroups.length))}</p>`).join("")}</section>` : ""}${f.flow === "spot" ? `<section class="spot"><h2 id="fc-flow">シミができるまでと、有効成分が働く場所</h2><p>有効成分によって、働くと言われている場所が違います。同じ「シミ・ソバカスを防ぐ」でも、中身の違いはここにあります。</p>${spotFlow(r, null)}</section>` : ""}
 ${cmp ? "" : tabSec(r)}
 ${aio ? `<h3>何の役割を1つにまとめている？</h3><p class="small muted">●が、メーカー・販売店の説明で兼ねるとしている役割です。</p>
-<div class="scroll ftab frole"><table><thead><tr><th scope="col">商品</th>${F_ROLE_COLS.map(([nm]) => `<th scope="col">${esc(nm)}</th>`).join("")}<th scope="col">合計</th></tr></thead><tbody>${L.slice().sort((a, b) => (b.n || 0) - (a.n || 0)).map(it => roleRow(it, r)).join("")}</tbody></table></div>` : ""}${cmp ? "" : "</section>"}
+<div class="scroll ftab frole fcards-r"><table><thead><tr><th scope="col">商品</th>${F_ROLE_COLS.map(([nm]) => `<th scope="col">${esc(nm)}</th>`).join("")}<th scope="col">合計</th></tr></thead><tbody>${L.slice().sort((a, b) => (b.n || 0) - (a.n || 0)).map(it => roleRow(it, r)).join("")}</tbody></table></div>` : ""}${cmp ? "" : "</section>"}
 <section><h2 id="fc-pick">選び方は3つ</h2><div class="fpick">
 ${hairF ? `<div class="fp"><b>1. 洗浄成分で</b><p>シャンプーの使い心地を大きく左右するのは、洗浄成分の種類です。成分表でいちばん先に出てくる洗浄成分（主な洗浄成分）が、アミノ酸系・ベタイン系などのやさしい系統か、ラウレス硫酸Naなどの洗浄力の強い系統かで、洗い上がりの印象が変わります。皮脂が多くベタつきやすいならさっぱり洗える系統、乾燥しやすいならやさしい系統を目安にする人が多いです。医薬部外品は表示の順が配合量の順とは限らないため、目安として見てください。</p><p class="small"><b>やさしい洗浄成分が主（${L.filter(mildOf).length}件）</b></p>${mini(L.filter(mildOf), r)}<p class="small"><b>そのほか（${L.filter(it => !mildOf(it)).length}件）</b></p>${mini(L.filter(it => !mildOf(it)), r)}</div>` : `<div class="fp"><b>1. つけ心地のタイプで</b><p>${esc(jn([...new Set(light.map(it => it.type))]))}は水分が多めで軽い使い心地、クリームは油分が多めでしっとりした使い心地の商品が多いタイプです。このページの商品の成分表で油性の成分を数えても、軽めのタイプは平均${oilL}種類、クリームは平均${oilR}種類でした。ベタつきが苦手なら軽めのタイプから見るのがおすすめです。</p><p class="small"><b>${esc([...new Set(light.map(it => it.type))].join("・"))}（${light.length}件）</b></p>${mini(light, r)}<p class="small"><b>クリーム（${rich.length}件）</b></p>${mini(rich, r)}</div>`}
 

@@ -386,7 +386,8 @@ ul.chk li::before{content:"✓ ";font-weight:700;color:var(--ink)}
 .fw.b ul.chk li::before{color:var(--cb)}
 table.cmp-t th.ca{color:var(--ink);font-weight:700}
 table.cmp-t th.cb{color:var(--cb);font-weight:700}
-table.cmp-t td:not(:first-child){text-align:center;font-size:18px}
+table.cmp-t td:not(:first-child){text-align:center;font-size:15px}
+.cmp-t+p .yn,section>p .yn{font-size:12px;padding:0 8px;min-width:0}
 table.cmp-t th:not(:first-child){text-align:center}
 table.cmp-t tr.diff td{background:var(--hl-soft)}
 .mk-on{color:var(--ink);font-size:16px}
@@ -517,6 +518,53 @@ ul.chk.dif li small{margin-left:6px;font-size:12px;color:var(--ink3)}
 .frole .fe{color:var(--line2)}
 .fsrc table{min-width:600px}
 .fsrc td{font-size:14px;white-space:normal;min-width:120px}
+/* 2026-12-16 ユーザーの指摘「表が見づらい」：
+   ・商品名の横に画像、タイプは短い名前の札、あり／なしは色の違う札
+   ・スマホ（720px未満）では、1商品を1枚のカードに組み替えて、横スクロールなしで読めるように */
+.ftab .fpn{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none}
+.ftab .fpn .thumb{width:48px;height:48px;border-radius:10px}
+.ftab .fpn span:last-child{text-decoration:underline;text-decoration-color:var(--hl);text-decoration-thickness:3px;text-underline-offset:3px}
+.ftab .ch{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;color:var(--ink2);background:var(--card);white-space:nowrap}
+.ftab .ch-m{border-color:var(--ink);color:var(--ink);font-weight:700}
+.yn{display:inline-block;min-width:3.2em;text-align:center;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.yn.y{background:var(--hl);color:var(--ink)}
+.yn.n{background:transparent;color:var(--ink3);border:1px dashed var(--line2);font-weight:500}
+.fyn-note{margin-top:8px}
+.fyn-note .yn{font-size:12px;padding:0 8px;min-width:0}
+.ftab td.fyn{text-align:center}
+.ftab tr[hidden]{display:none!important}
+.frole td.fnone{text-align:left;white-space:normal;font-size:13px;color:var(--ink3)}
+@media (min-width:720px){.ftab.fcards tbody{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}.ftab.fcards tbody tr{margin-bottom:0!important;align-content:flex-start}}
+  .ftab.fcards{border:0;background:transparent;overflow:visible}
+  .ftab.fcards table,.ftab.fcards tbody{display:block;min-width:0;width:100%}
+  .ftab.fcards thead{display:none}
+  .ftab.fcards tbody tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  .ftab.fcards tbody th{position:static;flex:1 1 100%;min-width:0;max-width:none;padding:0 0 4px;border:0;font-size:16px;background:transparent}
+  .ftab.fcards .fpn .thumb{width:64px;height:64px}
+  .ftab.fcards td{border:0;padding:0;white-space:normal}
+  .ftab.fcards td.fa{flex:1 1 100%;min-width:0;font-size:14px;padding:2px 0}
+  .ftab.fcards td.fa::before{content:attr(data-l) "：";color:var(--ink3);font-size:13px}
+  .ftab.fcards td.fyn{flex:1 1 0;display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--ink2);white-space:nowrap}
+  .ftab.fcards td.fyn::before{content:attr(data-l)}
+  .ftab.fcards td.fyn .yn{min-width:2.8em;padding:1px 8px}
+@media (max-width:719px){
+  .fcards-r{border:0;background:transparent;overflow:visible}
+  .fcards-r table,.fcards-r tbody{display:block;min-width:0;width:100%}
+  .fcards-r thead{display:none}
+  .fcards-r tbody tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+  .fcards-r tbody th{position:static;flex:1 1 100%;min-width:0;max-width:none;padding:0 0 2px;border:0;font-size:15px;background:transparent}
+  .fcards-r td{border:0;padding:0}
+  .fcards-r td.r0{display:none}
+  .fcards-r td.r1 .fd{display:none}
+  .fcards-r td.r1::after{content:attr(data-l);display:inline-block;background:var(--hl);color:var(--ink);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
+  .fcards-r td.fnone{font-size:13px}
+  .fcards-r td.rn{margin-left:auto;font-weight:700}
+  .fsrc{border:0;background:transparent;overflow:visible}
+  .fsrc table,.fsrc tbody,.fsrc tr,.fsrc th,.fsrc td{display:block;min-width:0;width:auto}
+  .fsrc thead{display:none}
+  .fsrc tbody tr{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  .fsrc tbody th,.fsrc td{position:static;max-width:none;border:0;padding:0 0 4px;background:transparent}
+}
 .fpick{display:grid;gap:12px}
 .fp{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px}
 .fp>b{display:block;font-size:17px;margin-bottom:4px}

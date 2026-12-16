@@ -240,7 +240,7 @@ const WORRIES = [
     lead: "医薬部外品（薬用）で、「メラニンの生成を抑え、シミ・ソバカスを防ぐ」などの効能が表示されているスキンケアです。",
     rule: "メーカーの説明に「シミ」「ソバカス」「メラニン」の言葉がある、保湿クリーム・乳液・洗顔料。この効能は、できてしまったシミを消すという意味ではありません。",
     pick: x => (x.p.category === "skincare" || x.p.category === "facewash") && descHas(x, /シミ|メラニン|ソバカス|そばかす/) },
-  { id: "dry", icon: "i-dry", short: "乾燥・小じわ", hint: "保湿クリーム・乳液", n: "乾燥・小じわが気になるときの保湿クリーム・乳液",
+  { id: "dry", icon: "i-dry", short: "乾燥・カサつき", hint: "保湿クリーム・乳液", n: "乾燥・カサつきが気になるときの保湿クリーム・乳液",
     lead: "メーカーが、乾燥やうるおいに向けた商品だと説明している保湿クリーム・乳液・ジェルです。",
     rule: "保湿クリーム・乳液のうち、メーカーの説明に「乾燥」「小じわ」「うるおい」「潤い」の言葉があるもの。化粧品で「乾燥による小じわを目立たなくする」と表示するには、決められた試験で確かめる必要があります。",
     pick: x => x.p.category === "skincare" && descHas(x, /乾燥|小じわ|うるお|潤い/) }
@@ -1166,7 +1166,7 @@ FEATURES_ON.forEach(f => {
     ["o", "そのほか", [["nosil", "ノンシリコン", it => !it.x.tags.has("silicone")], ["nofr", "香料なし", it => !it.x.tags.has("fragrance")], ["nomen", "メントールなし", it => !it.x.tags.has("menthol")]]],
     WHO] : [
     ["t", "タイプ", tgs.map(o => [o.nm, o.nm, it => tgOf(it) === o.nm])],
-    ["a", "美白の有効成分", actGroups.map((o, i) => [/トラネキサム|ナイアシンアミド|ビタミンC|カモミラ/.test(o.d) ? "a" + i : "", o.d.replace(/（.*）/, ""), it => o.l.includes(it)]).filter(o => o[0])],
+    ["a", "美白の有効成分", f.flow !== "spot" ? [] : actGroups.map((o, i) => [/トラネキサム|ナイアシンアミド|ビタミンC|カモミラ/.test(o.d) ? "a" + i : "", o.d.replace(/（.*）/, ""), it => o.l.includes(it)]).filter(o => o[0])], // 美白の絞り込みはシミの特集だけ（2026-12-16、乾燥の悩みのページで出ないように）
     WHO]).map(([g, nm, opts]) => [g, nm, opts.filter(o => L.some(o[2]))]).filter(o => o[2].length);
   const dat = it => cmp ? ` data-f="${FGS.flatMap(([g, , opts]) => opts.filter(o => o[2](it)).map(o => g + ":" + o[0])).join(" ")}"` : "";
   const rowOf = (it, r) => `<tr${dat(it)}><th scope="row">${link(it, r)}</th><td>${esc(it.type)}</td>${cmp ? `<td>${whoOf(it) === "men" ? "メンズ" : "男女兼用"}</td>` : ""}${aio ? `<td class="mono">${it.n ? it.n + "役" : "―"}</td>` : ""}${cmp && allQ ? "" : `<td>${it.x.p.kind === "quasi" ? `<span class="fq">薬用</span>` : "化粧品"}</td>`}<td class="fa">${activesOf(it.x).map(esc).join("<br>") || "―"}</td>${F_FLAGS.map(([t]) => `<td>${it.x.tags.has(t) ? "あり" : `<span class="fn">なし</span>`}</td>`).join("")}</tr>`;

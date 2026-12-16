@@ -104,3 +104,4 @@
 /compare/c-c88d4664/ /compare/c-45c7a8be/ 301
 /compare/c-de643396/ /compare/c-321b00cf/ 301
 /compare/c-f8ce074b/ /compare/c-437a0965/ 301
+/products/jan-4902111758619/ /features/mens-all-in-one/ 301

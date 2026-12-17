@@ -731,7 +731,8 @@ h1 .aka{font-size:.72em;font-weight:700}
 .rare-n{font-size:13px;color:var(--ink3)}
 .df-y{display:flex;align-items:center;gap:12px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;text-decoration:none;color:var(--ink)}
 .df-y .thumb{width:56px;height:56px}
-.df-y>span{flex:1;min-width:0;display:flex;flex-direction:column}
+.df-y>span.df-n{flex:1;min-width:0;display:flex;flex-direction:column} /* 2026-12-18 画像と点数の枠まで広がっていたのを直す（ユーザーの指摘） */
+.df-y .score{flex:none}
 .df-y small{color:var(--ink3);font-size:13px}
 .df-bar{display:flex;align-items:center;gap:10px;margin:12px 0}
 .df-bar .st{flex:1;height:12px;background:var(--line);border-radius:6px;overflow:hidden}

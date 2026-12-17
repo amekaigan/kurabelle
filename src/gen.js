@@ -612,7 +612,7 @@ function diffBlock(x, r) {
   const chip = it => { const u = ingUrl.get(it.name), nm = esc(C.norm(it.raw)); return u ? `<a class="tagl" href="${r(u)}">${nm}</a>` : `<span class="tagl plain">${nm}</span>`; };
   const col = (h, L) => `<div class="df-c"><p class="df-h">${h}<span class="mono">${L.length}種類</span></p>${L.length ? `<div class="tags">${L.slice(0, 8).map(chip).join("")}${L.length > 8 ? `<span class="small muted">ほか${L.length - 8}種類</span>` : ""}</div>` : `<p class="small muted">ありません。</p>`}</div>`;
   return `<section class="diff"><h2>いちばん成分が近い商品との違い</h2>
-  <a class="df-y" href="${r(y.url)}">${imgSlot(y, "thumb")}<span><small>${esc(y.p.brand || "")}</small><b>${esc(y.p.name)}</b></span>${scoreBadge(y)}</a>
+  <a class="df-y" href="${r(y.url)}">${imgSlot(y, "thumb")}<span class="df-n"><small>${esc(y.p.brand || "")}</small><b>${esc(y.p.name)}</b></span>${scoreBadge(y)}</a>
   <div class="df-bar" role="img" aria-label="共通の成分${Math.round(t.s * 100)}%"><span class="st"><i style="width:${Math.round(t.s * 100)}%"></i></span><b class="mono">共通 ${Math.round(t.s * 100)}%</b></div>
   <div class="df-g">${col("この商品だけ", onlyX)}${col("あちらだけ", onlyY)}</div>
   <p class="small muted">水などの土台になる成分は除いています。入っている・いないは、良い・悪いではありません。</p></section>`;

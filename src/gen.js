@@ -184,7 +184,16 @@ CMP.forEach(c => { const L = pairLabels(c.a, c.b); Object.assign(c, L); });
    ページは残して商品ページからのリンクも残すが、noindex にしてサイトマップと比較の一覧から外す。
    理由：組み合わせで自動生成した比較が全ページの半分を占め、Googleが読む量が成分・商品ページに回っていなかったため */
 const cmpNear = c => { const A = new Set(c.a.names), B = new Set(c.b.names); let d = 0; A.forEach(v => !B.has(v) && d++); B.forEach(v => !A.has(v) && d++); return c.s >= 0.78 || d <= 4; };
-CMP.forEach(c => { c.idx = !!(c.a.p.brand && c.a.p.brand === c.b.p.brand) && !cmpNear(c); });
+/* 2026-12-17 ユーザーと決定：検索に出す比較は「問いがはっきりした組」だけにし、1組ずつ作り込む。
+   ①商品名でメーカーがタイプを分けている組（ドライ／オイリー、しっとり／さっぱり など）
+   ②data/compare-notes.json に、その組の選び方を手で書いた組（実際に検索されている組など）
+   それ以外はページを残して noindex（消さない方針どおり） */
+const TYW = ["ストロングオイリー", "オイリー", "ドライ", "とてもしっとり", "しっとり", "さっぱり", "さらさら", "ノーマル", "モイスト", "スムース", "ボリューム", "リペア"];
+const tyOf = x => TYW.find(w => x.p.name.includes(w)) || "";
+const CMP_NOTES = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "data/compare-notes.json"), "utf8")); } catch (e) { return {}; } })();
+const noteKey = c => [c.a.p.id, c.b.p.id].sort().join("|");
+CMP.forEach(c => { const ta = tyOf(c.a), tb = tyOf(c.b); c.ty = ta && tb && ta !== tb; c.note = CMP_NOTES[noteKey(c)] || null;
+  c.idx = !!c.note || (!!(c.a.p.brand && c.a.p.brand === c.b.p.brand) && c.ty); }); // タイプ違いの組は、成分がほぼ同じでも「どっちのタイプか」の問いがあるので出す
 const CMP_IDX = [...CMP.values()].filter(c => c.idx);
 const NOINDEX = new Set();
 const cmpOf = x => [...CMP.values()].filter(c => c.a === x || c.b === x).sort((m, n) => n.s - m.s);
@@ -428,6 +437,7 @@ function themesBlock(x) {
   return `<div class="themes">${T.map(t => `<div class="th"><span class="tn">${t.n}</span><span class="bar"><i style="width:${x.sc.v[t.k] / 5 * 100}%"></i></span><span class="tv mono">${x.sc.v[t.k].toFixed(1)}</span><span class="why">${esc(x.sc.why[t.k])}</span></div>`).join("")}</div>`;
 }
 /* ---------- 成分から見たタイプ（レーダーグラフ） ---------- */
+const PART = { shampoo: "頭皮や髪", conditioner: "髪", scalp: "頭皮", skincare: "肌", facewash: "肌", serum: "肌" }; // タイプ違いの組で「何の状態で選ぶか」
 const AX_LABEL = {
   shampoo: { mild: "やさしい洗浄", clean: "洗浄力", scalp: "頭皮ケア", repair: "髪の補修", smooth: "指通り", gentle: "低刺激" },
   skincare: { moist: "うるおい", barrier: "保護（フタ）", light: "軽さ", beauty: "ケア成分", concern: "悩み対応", gentle: "低刺激" },
@@ -650,7 +660,7 @@ const offBlock = (x, r) => { const d = x.p.discontinued || {};
   </section>
   ${x.off ? "" : rareBlock(x, r)}
   ${x.off ? "" : diffBlock(x, r)}
-  ${cmpOf(x).length ? `<section><h2>どっちが合う？近い商品と比べる</h2><div class="clist">${cmpOf(x).map(c => { const o = c.a === x ? c.b : c.a; return cmpCard(c, r, `${o.p.name}と比べる`); }).join("")}</div></section>` : ""}
+  ${cmpOf(x).length ? `<section><h2>近い商品と、成分の違いをくらべる</h2><div class="clist">${cmpOf(x).map(c => { const o = c.a === x ? c.b : c.a; return cmpCard(c, r, `${o.p.name}と比べる`); }).join("")}</div></section>` : ""}
   ${x.off ? "" : `<section><h2>成分が似ている${esc(catN)}</h2><div class="plist">${similar(x, 4).map(({ y, s }) => productCard(y, r, `共通の成分 ${Math.round(s * 100)}%`)).join("")}</div></section>`}
   ${exploreBlock(x, r)}
   <p class="src">出典：${s.url ? `<a href="${esc(s.url)}" rel="nofollow noopener" target="_blank">${esc(s.label || s.url)}</a>` : esc(s.label || "")}${s.date ? `（${esc(s.date)}確認）` : ""}${p.jan ? `　JAN ${esc(p.jan)}` : ""}${p.note ? `<br>${esc(p.note)}` : ""}</p>
@@ -950,7 +960,7 @@ BRAND_PAGES.forEach(([b, list]) => {
 ${common.length ? `<section><h2>全商品に共通する成分</h2><div class="tags">${common.map(n => `<a class="tagl" href="${r(ingUrl.get(n))}">${esc(n)}</a>`).join("")}</div></section>` : ""}
 <section><h2>商品</h2><div class="plist">${list.slice().sort((a, b) => (b.match || 0) - (a.match || 0)).map(x => productCard(x, r)).join("")}</div></section>
 ${(() => { const L = OFF.filter(x => x.p.brand === b); return L.length ? `<section><h2>製造終了品</h2><p class="small muted">いまは作られていない商品です。成分表と、成分が近い商品を見られます。</p><div class="plist">${L.map(x => productCard(x, r, "製造終了品")).join("")}</div></section>` : ""; })()}
-${(() => { const L = [...CMP.values()].filter(c => c.a.p.brand === b && c.b.p.brand === b); return L.length ? `<section><h2>${esc(b)}の商品どうし、どっちが合う？</h2><div class="clist">${L.map(c => cmpCard(c, r, "")).join("")}</div></section>` : ""; })()}`,
+${(() => { const L = [...CMP.values()].filter(c => c.a.p.brand === b && c.b.p.brand === b); return L.length ? `<section><h2>${esc(b)}の商品どうし、成分の違い</h2><div class="clist">${L.map(c => cmpCard(c, r, "")).join("")}</div></section>` : ""; })()}`,
     { crumbs: [["トップ", ""], ["ブランド", "brands/"], [b, u]] });
 });
 /* ---------- AとBの違い ----------
@@ -977,7 +987,7 @@ function recs(x, y) {
   if (x.p.target === "men" && y.p.target !== "men") out.push("男性向けがいい");
   return out.slice(0, 4);
 }
-function radar2(a, b, la, lb) {
+function radar2(a, b, la, lb, hot = []) {
   const cat = a.p.category, T = C.CATS[cat].themes, L = AX_LABEL[cat] || {};
   const W = 440, H = 310, cx = 220, cy = 156, R = 100, n = T.length;
   const pt = (i, v) => { const g = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(g) * R * v / 5, cy + Math.sin(g) * R * v / 5]; };
@@ -986,7 +996,7 @@ function radar2(a, b, la, lb) {
   const spokes = T.map((t, i) => { const [ex, ey] = pt(i, 5); return `<line x1="${cx}" y1="${cy}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" class="sp"/>`; }).join("");
   const labels = T.map((t, i) => { const g = -Math.PI / 2 + i * 2 * Math.PI / n, lx = cx + Math.cos(g) * (R + 26), ly = cy + Math.sin(g) * (R + 22);
     const anc = Math.abs(Math.cos(g)) < 0.2 ? "middle" : Math.cos(g) > 0 ? "start" : "end";
-    return `<text x="${lx.toFixed(1)}" y="${(ly - 4).toFixed(1)}" text-anchor="${anc}" class="ln">${esc(L[t.k] || t.s)}</text><text x="${lx.toFixed(1)}" y="${(ly + 13).toFixed(1)}" text-anchor="${anc}" class="lv"><tspan class="va">${a.sc.v[t.k].toFixed(1)}</tspan> / <tspan class="vb">${b.sc.v[t.k].toFixed(1)}</tspan></text>`; }).join("");
+    return `<text x="${lx.toFixed(1)}" y="${(ly - 4).toFixed(1)}" text-anchor="${anc}" class="ln${hot.includes(t.k) ? " hot" : ""}">${esc(L[t.k] || t.s)}</text><text x="${lx.toFixed(1)}" y="${(ly + 13).toFixed(1)}" text-anchor="${anc}" class="lv"><tspan class="va">${a.sc.v[t.k].toFixed(1)}</tspan> / <tspan class="vb">${b.sc.v[t.k].toFixed(1)}</tspan></text>`; }).join("");
   return `<svg class="radar r2" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T.map(t => `${L[t.k] || t.s} ${la}${a.sc.v[t.k]}・${lb}${b.sc.v[t.k]}`).join("、"))}（5点満点）">
 ${rings}${spokes}<polygon points="${poly(t => b.sc.v[t.k])}" class="pb"/><polygon points="${poly(t => a.sc.v[t.k])}" class="pa"/>${labels}</svg>`;
 }
@@ -999,31 +1009,68 @@ CMP.forEach(c => {
   const scored = !!(a.sc && b.sc);
   const ra = recs(a, b), rb = recs(b, a);
   const win = scored && a.match !== b.match ? (a.match > b.match ? "a" : "b") : "";
-  const title = `${h}の違い｜どっちが合う？成分で比較`;
-  const desc = `${a.p.name}と${b.p.name}を成分表で比べ、どんな人に向くかをまとめました。${scored ? "点数とグラフ、" : ""}香料・シリコーンなどの有無、片方だけに入っている成分。`;
+  const title = `${h}の違い｜成分表でくらべる`;
+  const desc = `${a.p.name}と${b.p.name}を、成分表を同じルールで数えた点数と、入っている成分の違いで比べました。${scored ? "点数とグラフ、" : ""}香料・シリコーンなどの有無、片方だけに入っている成分。`;
   const nameA = `<b class="na">${esc(la)}</b>`, nameB = `<b class="nb">${esc(lb)}</b>`;
-  const card = (x, lab, cls, r) => `<div class="cmp-p ${cls}${win === cls ? " win" : ""}">${win === cls ? `<span class="crown">迷ったらこっち</span>` : ""}<a href="${r(x.url)}">${imgSlot(x, "thumb")}<span class="cmp-lab">${wb(lab)}</span>${scored ? `<span class="cmp-sc">${scoreBadge(x)}</span>` : ""}${useRk(x) ? `<span class="rk-rv sm" data-rk-rv="${esc(rkKey(x))}" hidden></span>` : ""}<span class="cmp-full">${esc(x.p.name)}</span></a><div class="acts">${buyLink(x, r)}</div></div>`;
+  const card = (x, lab, cls, r) => `<div class="cmp-p ${cls}"><a href="${r(x.url)}">${imgSlot(x, "thumb")}<span class="cmp-lab">${wb(lab)}</span>${scored ? `<span class="cmp-sc">${scoreBadge(x)}</span>` : ""}${useRk(x) ? `<span class="rk-rv sm" data-rk-rv="${esc(rkKey(x))}" hidden></span>` : ""}<span class="cmp-full">${esc(x.p.name)}</span></a><div class="acts">${buyLink(x, r)}</div></div>`;
   const near = c.s >= 0.78 || onlyA.length + onlyB.length <= 4; // ほぼ同じ商品どうし
   const diffChips = L => L.length ? `<ul class="chk dif">${L.slice(0, 6).map(it => `<li>${esc(C.norm(it.raw))}<small>${esc(ROLE_N(C.compRole(it)))}</small></li>`).join("")}${L.length > 6 ? `<li>ほか${L.length - 6}種類</li>` : ""}</ul>` : `<p class="small">この商品だけの成分はありません</p>`;
   const forWho = (lab, R, cls, only) => `<div class="fw ${cls}">${R.length && !near ? `<p class="fw-h"><b>${esc(lab)}</b> が合う人</p><ul class="chk">${R.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p class="fw-h"><b>${esc(lab)}</b> だけに入っている成分</p>${diffChips(only)}`}</div>`;
   const bar = (n, v, cls) => `<div class="sbar ${cls}"><span class="sl">${n}</span><span class="st"><i style="width:${v}%"></i></span><b class="mono">${v}</b></div>`;
   const tot = common.length + onlyA.length + onlyB.length || 1;
+  /* 2026-12-17 ユーザーの指摘「どっちが合う、の基準が分からない」：総合点で勝ち負けを付けず、何で比べているか・どこが違うかを先に出す */
+  const tyA = tyOf(a), tyB = tyOf(b), N = c.note;
+  const AXN = k => (AX_LABEL[a.p.category] || {})[k] || (C.CATS[a.p.category].themes.find(t => t.k === k) || {}).s || k;
+  const hot = scored ? C.CATS[a.p.category].themes.map(t => ({ k: t.k, d: Math.abs(a.sc.v[t.k] - b.sc.v[t.k]) })).filter(g => g.d >= 0.5).sort((m, n) => n.d - m.d).slice(0, 2).map(g => g.k) : [];
+  /* 2026-12-17 ユーザーの依頼：価格・第三者の評価なども、2商品を横に並べて「ひと目でくらべる」。
+     楽天の価格・レビューは、ページを開いた人のブラウザで読み込む（規約上、保存しない）。値段の高い安いは書かない */
+  const gRow = (lab, fa, fb) => { const va = fa(a), vb = fb ? fb(b) : fa(b); return va || vb ? `<tr><th scope="row">${esc(lab)}</th><td>${va || "－"}</td><td>${vb || "－"}</td></tr>` : ""; };
+  const kindOf = x => x.p.kind === "quasi" ? `<span class="fq">薬用</span>` : `<span class="ch">化粧品</span>`;
+  const volOf = x => x.p.volume ? `<span class="mono">${esc(String(x.p.volume))}${esc(x.p.unit || "")}</span>` : "";
+  const rkCell = (x, attr) => useRk(x) ? `<span class="${attr === "price" ? "rk-price" : "rk-rv"} sm" data-rk-${attr}="${esc(rkKey(x))}" hidden></span><span class="rk-none">－</span>` : "";
+  const glance = r => `<section class="glance" aria-labelledby="gl-h"><h2 id="gl-h">ひと目でくらべる</h2><div class="scroll"><table class="ings cmp-t gl-t"><thead><tr><th></th><th class="ca">${esc(la)}</th><th class="cb">${esc(lb)}</th></tr></thead><tbody>
+    ${gRow("区分", kindOf)}${gRow("有効成分", x => [...new Set(x.a.items.filter(i => i.active).map(i => C.norm(i.raw)))].map(esc).join("<br>"))}${gRow("タイプ", x => tyOf(x) ? `<span class="ch">${esc(tyOf(x))}</span>` : "")}${gRow("容量", volOf)}
+    ${gRow("楽天市場の価格", x => rkCell(x, "price"))}${gRow("楽天のレビュー", x => rkCell(x, "rv"))}${gRow("香り（メーカーの説明）", x => x.p.scent ? esc(x.p.scent) : "")}
+    ${gRow("メーカーの説明（要約）", x => { const o = (N && N.pr && N.pr[x.p.id]) || (x.p.desc ? { t: x.p.desc, src: x.p.infoSource } : null); return o ? `<span class="gl-pr">${esc(o.t)}</span>${o.src && o.src.url ? `<a class="gl-src" href="${esc(o.src.url)}" rel="nofollow noopener" target="_blank">出典</a>` : ""}` : ""; })}
+    ${hot.length ? gRow(`いちばん違う観点：${AXN(hot[0])}`, x => `<b class="mono">${x.sc.v[hot[0]].toFixed(1)}</b>`) : ""}
+    </tbody></table></div>${useRk(a) || useRk(b) ? `<p class="small muted">価格とレビューは、ページを開いたときの楽天市場の情報です。</p>` : ""}</section>`;
+  /* 2026-12-17 ユーザーの指摘「比較したときの説明文がほぼない」「補足を最初に書かない・何度も書かない」：
+     違いを文章で説明する（商品データから作る。効果は書かない）。注意書きはページの最後の「このページの見方」に1回だけ */
+  const roleSum = L => { const m = new Map(); L.forEach(it => { const k = ROLE_N(C.compRole(it)); if (/その他|^水$/.test(k)) return; if (!m.has(k)) m.set(k, []); m.get(k).push(C.norm(it.raw)); }); return [...m.entries()].sort((x, y) => y[1].length - x[1].length); };
+  const sideTxt = (lab, L) => { if (!L.length) return `${lab}だけに入っている成分はありません。`; const rs = roleSum(L).slice(0, 2);
+    return `${lab}だけに入っている成分は${L.length}種類${rs.length ? "で、" : "です。"}` + rs.map(([k, v]) => `${k}の成分が${v.length}種類（${v.slice(0, 2).join("・")}${v.length > 2 ? "など" : ""}）`).join("、") + (rs.length ? "です。" : ""); };
+  const actOf = x => [...new Set(x.a.items.filter(i => i.active).map(i => C.norm(i.raw)))];
+  const explain = () => { const t = [];
+    if (a.p.kind !== b.p.kind) { const q = a.p.kind === "quasi" ? [la, a] : [lb, b], o = a.p.kind === "quasi" ? lb : la; t.push(`${q[0]}は医薬部外品（薬用）${actOf(q[1]).length ? `で、有効成分は${actOf(q[1]).join("・")}` : ""}、${o}は化粧品です。`); }
+    else if (a.p.kind === "quasi" && actOf(a).join() !== actOf(b).join()) t.push(`どちらも医薬部外品（薬用）で、有効成分は${la}が${actOf(a).join("・") || "表示なし"}、${lb}が${actOf(b).join("・") || "表示なし"}です。`);
+    t.push(`${near ? `全成分の${Math.round(c.s * 100)}%（${common.length}種類）が共通です。` : `全成分のうち共通は${common.length}種類。`}${sideTxt(la, onlyA)}${sideTxt(lb, onlyB)}`);
+    const fd = FLAGS.filter(([k]) => a.tags.has(k) !== b.tags.has(k));
+    { const fa = fd.filter(([k]) => a.tags.has(k)).map(o => o[1]), fb = fd.filter(([k]) => b.tags.has(k)).map(o => o[1]);
+      t.push(fd.length ? `よく気にされる成分のうち、${[fa.length ? `${la}にだけ入っているのは${fa.join("・")}` : "", fb.length ? `${lb}にだけ入っているのは${fb.join("・")}` : ""].filter(Boolean).join("、")}です。ほかは同じです。` : "香料・シリコーンなど、よく気にされる成分の有無は同じです。"); }
+    return `<div class="vexp">${t.map(x => `<p>${esc(x)}</p>`).join("")}</div>`; };
+  const guide = r => `<details class="fhow"><summary>このページの見方</summary><ul>
+<li>点数とグラフは、成分表に何が入っているかを決まったルールで数えたものです（<a href="${r("about/scoring/")}">数え方</a>）。効果や使い心地の順位ではありません。</li>
+<li>「あり／なし」は成分表に入っているかどうかで、良い悪いではありません。量や効き目は成分表からは分かりません。</li>
+<li>「合う人」は、成分表から見た向き・不向きです。全成分と出典は、それぞれの商品のページにあります。</li></ul></details>`;
   const mark = on => on ? `<span class="yn y" aria-label="入っている">あり</span>` : `<span class="yn n" aria-label="入っていない">なし</span>`; // 2026-12-16 あり／なしを色の違う札に（ユーザーの指摘）
   write(c.url, title, desc, r => `
 <article class="cmp">
-  <p class="eyebrow">どっちが合う？${c.br ? "　" + esc(c.br) : ""}</p>
+  <p class="eyebrow">成分の違い${c.br ? "　" + esc(c.br) : ""}</p>
   <h1><span class="ha">${wb(la)}</span><span class="hv">と</span><span class="hb">${wb(lb)}</span><span class="sub">の違い</span></h1>
   <div class="cmp-head">${card(a, la, "a", r)}${card(b, lb, "b", r)}</div>
-  <section class="verdict"><h2>結論</h2>
-    ${near ? `<p class="vd">ほぼ同じ商品です</p><p>全成分の<b>${Math.round(c.s * 100)}%</b>が共通。違いは下の成分だけです。${scored && win ? `点数は ${win === "a" ? nameA : nameB} が少し上です。` : ""}</p>${scored ? bar(esc(la), a.match, "a") + bar(esc(lb), b.match, "b") : ""}`
-      : scored ? `<p class="vd">${win ? `迷ったら ${win === "a" ? nameA : nameB}` : "点数は同じ。合う人で選ぶ"}</p>${bar(esc(la), a.match, "a")}${bar(esc(lb), b.match, "b")}<p class="small muted">クラベルの点数（100点満点）</p>` : `<p class="vd">合う人で選ぶ</p>`}
+  ${glance(r)}
+  <section class="verdict"><h2>どこが違う？</h2>
+    ${N ? `<p class="vd">${esc(N.h)}</p>${(N.p || []).map(t => `<p>${esc(t)}</p>`).join("")}` : tyA && tyB && tyA !== tyB ? `<p class="vd">「${esc(tyA)}」と「${esc(tyB)}」は、メーカーが分けているタイプです</p><p>点数の高い・低いではなく、自分の${PART[a.p.category] || "肌や髪"}の状態に近いほうを選ぶのが基本です。</p>` : near ? `<p class="vd">ほぼ同じ商品です</p>` : hot.length ? `<p class="vd">いちばん違うのは「${hot.map(k => AXN(k)).join("」「")}」</p>` : `<p class="vd">観点ごとの差は小さめです</p>`}
+    ${N ? "" : explain()}
+    ${hot.length ? `<ul class="vdiff">${hot.map(k => `<li><span>${esc(AXN(k))}</span><b class="na mono">${a.sc.v[k].toFixed(1)}</b><i>／</i><b class="nb mono">${b.sc.v[k].toFixed(1)}</b></li>`).join("")}</ul>` : ""}
+    ${scored ? `${bar(esc(la), a.match, "a")}${bar(esc(lb), b.match, "b")}<p class="small muted">クラベルの点数（100点満点）</p>` : ""}
     <div class="fws">${forWho(la, ra, "a", onlyA)}${forWho(lb, rb, "b", onlyB)}</div>
-    <p class="small muted">成分表から見た向き・不向きです。効果や使い心地を約束するものではありません。</p></section>
-  ${scored ? `<section><h2>成分のバランス</h2><p class="legend l2"><span><span class="lg la"></span>${esc(la)}</span><span><span class="lg lb"></span>${esc(lb)}</span></p>${radar2(a, b, la, lb)}
-    <p class="small muted">5点満点。<a href="${r("about/scoring/")}">点数のつけ方</a></p></section>` : ""}
+    </section>
+  ${scored ? `<section><h2>成分のバランス</h2><p class="legend l2"><span><span class="lg la"></span>${esc(la)}</span><span><span class="lg lb"></span>${esc(lb)}</span></p>${radar2(a, b, la, lb, hot)}${hot.length ? `<p class="small">太字の項目が、差のいちばん大きいところです。</p>` : ""}
+    <p class="small muted">5点満点</p></section>` : ""}
   <section><h2>よく気にされる成分</h2><div class="scroll"><table class="ings cmp-t"><thead><tr><th></th><th class="ca">${esc(la)}</th><th class="cb">${esc(lb)}</th></tr></thead><tbody>
     ${FLAGS.map(([t, n]) => `<tr${a.tags.has(t) !== b.tags.has(t) ? ' class="diff"' : ""}><td>${esc(n)}</td><td>${mark(a.tags.has(t))}</td><td>${mark(b.tags.has(t))}</td></tr>`).join("")}
-    </tbody></table></div><p class="small muted"><span class="yn y">あり</span> 入っている　<span class="yn n">なし</span> 入っていない　色つきの行は違いがあるところ（良い・悪いではありません）</p></section>
+    </tbody></table></div><p class="small muted"><span class="yn y">あり</span> 入っている　<span class="yn n">なし</span> 入っていない　色つきの行は違いがあるところ</p></section>
   <section><h2>成分の違い</h2>
     <div class="vbar" role="img" aria-label="共通${common.length}種類、${esc(la)}だけ${onlyA.length}種類、${esc(lb)}だけ${onlyB.length}種類"><i class="va" style="flex:${onlyA.length}"></i><i class="vc" style="flex:${common.length}"></i><i class="vb" style="flex:${onlyB.length}"></i></div>
     <div class="vleg"><span class="a"><b class="mono">${onlyA.length}</b>${esc(la)}だけ</span><span class="c"><b class="mono">${common.length}</b>共通</span><span class="b"><b class="mono">${onlyB.length}</b>${esc(lb)}だけ</span></div>
@@ -1032,18 +1079,19 @@ CMP.forEach(c => {
     <details class="more"><summary>共通の成分</summary>${ingList(common, r)}</details></section>
   ${(isDirect(a) || isDirect(b) || useRk(a) || useRk(b)) ? `<p class="pr-note">「楽天市場で見る」などは広告のリンクです。紹介料の有無は、点数や順位に関係しません。<a href="${r("about/")}#ad">広告について</a></p>` : ""}
   <p class="small muted">全成分・出典は商品のページで：<a href="${r(a.url)}">${esc(a.p.name)}</a>／<a href="${r(b.url)}">${esc(b.p.name)}</a></p>
-</article>`, { crumbs: [["トップ", ""], ["どっちが合う？", "compare/"], [h, c.url]], cat: a.p.category, noindex: !c.idx });
+  ${guide(r)}
+</article>`, { crumbs: [["トップ", ""], ["成分の違いをくらべる", "compare/"], [h, c.url]], cat: a.p.category, noindex: !c.idx });
 });
 /* 比較の一覧（2026年12月2日に作り直し）：検索に出す組だけを、カテゴリ→ブランドの順に開いて選べる形にする。
    それまでは950組の画像つきカードを1ページに並べていて、スマホでは探せなかった */
-if (CMP_IDX.length) write("compare/", "どっちが合う？成分で比べる", `同じブランドの近い商品どうし${CMP_IDX.length}組を、成分表から見てどんな人に向くかで比べました。カテゴリとブランドから選べます。`, r => {
+if (CMP_IDX.length) write("compare/", "成分の違いをくらべる", `同じブランドの近い商品どうし${CMP_IDX.length}組を、成分表を同じルールで数えた点数と、入っている成分の違いで比べました。カテゴリとブランドから選べます。`, r => {
   const cats = CAT_ORDER.filter(cat => CMP_IDX.some(c => c.a.p.category === cat));
   const brandsOf = cat => { const m = new Map(); CMP_IDX.filter(c => c.a.p.category === cat).forEach(c => { const b = c.a.p.brand; if (!m.has(b)) m.set(b, []); m.get(b).push(c); }); return [...m.entries()].sort((x, y) => y[1].length - x[1].length || x[0].localeCompare(y[0], "ja")); };
-  return `\n<h1>どっちが合う？</h1><p class="lead">同じブランドの近い商品どうしを、成分表から見て「どんな人に向くか」で比べています。カテゴリを選んで、ブランドを開いてください。</p>
+  return `\n<h1>成分の違いをくらべる</h1><p class="lead">同じブランドの近い商品どうしを、成分表を同じルールで数えた点数と、入っている成分の違いで比べています。カテゴリを選んで、ブランドを開いてください。</p>
 <nav class="clist" aria-label="カテゴリ">${cats.map(cat => `<a class="cl" href="#cmp-${cat}"><b>${esc(CAT_N[cat])}</b><i>${CMP_IDX.filter(c => c.a.p.category === cat).length}組</i></a>`).join("")}</nav>
 ${cats.map(cat => `<section id="cmp-${cat}"><h2>${esc(CAT_N[cat])}</h2>${brandsOf(cat).map(([b, L]) => `<details class="more"><summary>${esc(b)}（${L.length}組）</summary><ul class="cmp-links">${L.sort((m, n) => n.s - m.s).map(c => `<li><a href="${r(c.url)}">${esc(c.h)}</a></li>`).join("")}</ul></details>`).join("")}</section>`).join("")}
 <p class="small muted">ほかのブランドの商品と比べたいときは、<a href="${r("app/")}">診断つきの比較ツール</a>で好きな商品を選べます。</p>`; },
-  { crumbs: [["トップ", ""], ["どっちが合う？", "compare/"]] });
+  { crumbs: [["トップ", ""], ["成分の違いをくらべる", "compare/"]] });
 
 write("brands/", "ブランドの一覧",`クラベルに登録した商品のブランド一覧です。`, r => `
 <h1>ブランドの一覧</h1><p class="lead">商品が3件以上あるブランドは、ブランドのページで比べられます。</p>
@@ -1434,7 +1482,7 @@ ${featureLinks(r)}
 ${latest.length ? `<section aria-labelledby="h-new"><div class="sec-h"><h2 id="h-new">最近追加した商品</h2><span class="mono">${esc(latestDate)}</span></div><div class="plist">${latest.map(x => productCard(x, r)).join("")}</div></section>` : ""}
 <section aria-labelledby="h-more"><h2 id="h-more">ほかの探し方</h2>
   <div class="clist">${CAT_ORDER.filter(c => P.some(x => x.p.category === c)).map(c => `<a class="cl" href="${r(`categories/${c}/`)}"><b>${esc(CAT_N[c])}</b><i>${P.filter(x => x.p.category === c).length}件</i></a>`).join("")}
-  <a class="cl" href="${r("ingredients/")}"><b>成分の一覧</b><i>${ING_PAGES.length}種類</i></a><a class="cl" href="${r("brands/")}"><b>ブランドの一覧</b><i>${BR.size}ブランド</i></a>${CMP_IDX.length ? `<a class="cl" href="${r("compare/")}"><b>どっちが合う？（比較）</b><i>${CMP_IDX.length}組</i></a>` : ""}</div>
+  <a class="cl" href="${r("ingredients/")}"><b>成分の一覧</b><i>${ING_PAGES.length}種類</i></a><a class="cl" href="${r("brands/")}"><b>ブランドの一覧</b><i>${BR.size}ブランド</i></a>${CMP_IDX.length ? `<a class="cl" href="${r("compare/")}"><b>成分の違いをくらべる</b><i>${CMP_IDX.length}組</i></a>` : ""}</div>
 </section>`, { sym: ["ph-bottle", "ph-jar", "ph-tube", "ring"] });
 
 /* ---------- CSS・sitemap・robots ---------- */

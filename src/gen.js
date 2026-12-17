@@ -184,7 +184,16 @@ CMP.forEach(c => { const L = pairLabels(c.a, c.b); Object.assign(c, L); });
    ページは残して商品ページからのリンクも残すが、noindex にしてサイトマップと比較の一覧から外す。
    理由：組み合わせで自動生成した比較が全ページの半分を占め、Googleが読む量が成分・商品ページに回っていなかったため */
 const cmpNear = c => { const A = new Set(c.a.names), B = new Set(c.b.names); let d = 0; A.forEach(v => !B.has(v) && d++); B.forEach(v => !A.has(v) && d++); return c.s >= 0.78 || d <= 4; };
-CMP.forEach(c => { c.idx = !!(c.a.p.brand && c.a.p.brand === c.b.p.brand) && !cmpNear(c); });
+/* 2026-12-17 ユーザーと決定：検索に出す比較は「問いがはっきりした組」だけにし、1組ずつ作り込む。
+   ①商品名でメーカーがタイプを分けている組（ドライ／オイリー、しっとり／さっぱり など）
+   ②data/compare-notes.json に、その組の選び方を手で書いた組（実際に検索されている組など）
+   それ以外はページを残して noindex（消さない方針どおり） */
+const TYW = ["ストロングオイリー", "オイリー", "ドライ", "とてもしっとり", "しっとり", "さっぱり", "さらさら", "ノーマル", "モイスト", "スムース", "ボリューム", "リペア"];
+const tyOf = x => TYW.find(w => x.p.name.includes(w)) || "";
+const CMP_NOTES = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "data/compare-notes.json"), "utf8")); } catch (e) { return {}; } })();
+const noteKey = c => [c.a.p.id, c.b.p.id].sort().join("|");
+CMP.forEach(c => { const ta = tyOf(c.a), tb = tyOf(c.b); c.ty = ta && tb && ta !== tb; c.note = CMP_NOTES[noteKey(c)] || null;
+  c.idx = !!c.note || (!!(c.a.p.brand && c.a.p.brand === c.b.p.brand) && c.ty); }); // タイプ違いの組は、成分がほぼ同じでも「どっちのタイプか」の問いがあるので出す
 const CMP_IDX = [...CMP.values()].filter(c => c.idx);
 const NOINDEX = new Set();
 const cmpOf = x => [...CMP.values()].filter(c => c.a === x || c.b === x).sort((m, n) => n.s - m.s);
@@ -1010,20 +1019,30 @@ CMP.forEach(c => {
   const bar = (n, v, cls) => `<div class="sbar ${cls}"><span class="sl">${n}</span><span class="st"><i style="width:${v}%"></i></span><b class="mono">${v}</b></div>`;
   const tot = common.length + onlyA.length + onlyB.length || 1;
   /* 2026-12-17 ユーザーの指摘「どっちが合う、の基準が分からない」：総合点で勝ち負けを付けず、何で比べているか・どこが違うかを先に出す */
-  const TYW = ["ストロングオイリー", "オイリー", "ドライ", "とてもしっとり", "しっとり", "さっぱり", "さらさら", "ノーマル"];
-  const tyOf = x => TYW.find(w => x.p.name.includes(w)) || "";
-  const tyA = tyOf(a), tyB = tyOf(b);
+  const tyA = tyOf(a), tyB = tyOf(b), N = c.note;
   const AXN = k => (AX_LABEL[a.p.category] || {})[k] || (C.CATS[a.p.category].themes.find(t => t.k === k) || {}).s || k;
   const hot = scored ? C.CATS[a.p.category].themes.map(t => ({ k: t.k, d: Math.abs(a.sc.v[t.k] - b.sc.v[t.k]) })).filter(g => g.d >= 0.5).sort((m, n) => n.d - m.d).slice(0, 2).map(g => g.k) : [];
+  /* 2026-12-17 ユーザーの依頼：価格・第三者の評価なども、2商品を横に並べて「ひと目でくらべる」。
+     楽天の価格・レビューは、ページを開いた人のブラウザで読み込む（規約上、保存しない）。値段の高い安いは書かない */
+  const gRow = (lab, fa, fb) => { const va = fa(a), vb = fb ? fb(b) : fa(b); return va || vb ? `<tr><th scope="row">${esc(lab)}</th><td>${va || "－"}</td><td>${vb || "－"}</td></tr>` : ""; };
+  const kindOf = x => x.p.kind === "quasi" ? `<span class="fq">薬用</span>` : `<span class="ch">化粧品</span>`;
+  const volOf = x => x.p.volume ? `<span class="mono">${esc(String(x.p.volume))}${esc(x.p.unit || "")}</span>` : "";
+  const rkCell = (x, attr) => useRk(x) ? `<span class="${attr === "price" ? "rk-price" : "rk-rv"} sm" data-rk-${attr}="${esc(rkKey(x))}" hidden></span><span class="rk-none">－</span>` : "";
+  const glance = r => `<section class="glance" aria-labelledby="gl-h"><h2 id="gl-h">ひと目でくらべる</h2><div class="scroll"><table class="ings cmp-t gl-t"><thead><tr><th></th><th class="ca">${esc(la)}</th><th class="cb">${esc(lb)}</th></tr></thead><tbody>
+    ${gRow("区分", kindOf)}${gRow("有効成分", x => [...new Set(x.a.items.filter(i => i.active).map(i => C.norm(i.raw)))].map(esc).join("<br>"))}${gRow("タイプ", x => tyOf(x) ? `<span class="ch">${esc(tyOf(x))}</span>` : "")}${gRow("容量", volOf)}
+    ${gRow("楽天市場の価格", x => rkCell(x, "price"))}${gRow("楽天のレビュー", x => rkCell(x, "rv"))}${gRow("香り（メーカーの説明）", x => x.p.scent ? esc(x.p.scent) : "")}
+    ${hot.length ? gRow(`いちばん違う観点：${AXN(hot[0])}`, x => `<b class="mono">${x.sc.v[hot[0]].toFixed(1)}</b>`) : ""}
+    </tbody></table></div>${useRk(a) || useRk(b) ? `<p class="small muted">価格とレビューは、ページを開いたときの楽天市場の情報です（送料などで変わります）。クラベルの点数とは別のものです。</p>` : ""}</section>`;
   const mark = on => on ? `<span class="yn y" aria-label="入っている">あり</span>` : `<span class="yn n" aria-label="入っていない">なし</span>`; // 2026-12-16 あり／なしを色の違う札に（ユーザーの指摘）
   write(c.url, title, desc, r => `
 <article class="cmp">
   <p class="eyebrow">成分の違い${c.br ? "　" + esc(c.br) : ""}</p>
   <h1><span class="ha">${wb(la)}</span><span class="hv">と</span><span class="hb">${wb(lb)}</span><span class="sub">の違い</span></h1>
   <div class="cmp-head">${card(a, la, "a", r)}${card(b, lb, "b", r)}</div>
+  ${glance(r)}
   <section class="verdict"><h2>どこが違う？</h2>
     <p class="vbase">クラベルの点数（成分表を同じルールで数えたもの）と、入っている成分の違いで比べています。効果や使い心地の順位ではありません。</p>
-    ${tyA && tyB && tyA !== tyB ? `<p class="vd">「${esc(tyA)}」と「${esc(tyB)}」は、メーカーが分けているタイプです</p><p>点数の高い・低いではなく、自分の${PART[a.p.category] || "肌や髪"}の状態に近いほうを選ぶのが基本です。</p>` : near ? `<p class="vd">ほぼ同じ商品です</p><p>全成分の<b>${Math.round(c.s * 100)}%</b>が共通。違いは下の成分だけです。</p>` : hot.length ? `<p class="vd">いちばん違うのは「${hot.map(k => AXN(k)).join("」「")}」</p>` : `<p class="vd">観点ごとの差は小さめです</p>`}
+    ${N ? `<p class="vd">${esc(N.h)}</p>${(N.p || []).map(t => `<p>${esc(t)}</p>`).join("")}` : tyA && tyB && tyA !== tyB ? `<p class="vd">「${esc(tyA)}」と「${esc(tyB)}」は、メーカーが分けているタイプです</p><p>点数の高い・低いではなく、自分の${PART[a.p.category] || "肌や髪"}の状態に近いほうを選ぶのが基本です。</p>` : near ? `<p class="vd">ほぼ同じ商品です</p><p>全成分の<b>${Math.round(c.s * 100)}%</b>が共通。違いは下の成分だけです。</p>` : hot.length ? `<p class="vd">いちばん違うのは「${hot.map(k => AXN(k)).join("」「")}」</p>` : `<p class="vd">観点ごとの差は小さめです</p>`}
     ${hot.length ? `<ul class="vdiff">${hot.map(k => `<li><span>${esc(AXN(k))}</span><b class="na mono">${a.sc.v[k].toFixed(1)}</b><i>／</i><b class="nb mono">${b.sc.v[k].toFixed(1)}</b></li>`).join("")}</ul>` : ""}
     ${scored ? `${bar(esc(la), a.match, "a")}${bar(esc(lb), b.match, "b")}<p class="small muted">クラベルの点数（100点満点）。合計の点数だけで選ぶものではありません。</p>` : ""}
     <div class="fws">${forWho(la, ra, "a", onlyA)}${forWho(lb, rb, "b", onlyB)}</div>

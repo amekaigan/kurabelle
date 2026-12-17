@@ -1031,6 +1031,7 @@ CMP.forEach(c => {
   const glance = r => `<section class="glance" aria-labelledby="gl-h"><h2 id="gl-h">ひと目でくらべる</h2><div class="scroll"><table class="ings cmp-t gl-t"><thead><tr><th></th><th class="ca">${esc(la)}</th><th class="cb">${esc(lb)}</th></tr></thead><tbody>
     ${gRow("区分", kindOf)}${gRow("有効成分", x => [...new Set(x.a.items.filter(i => i.active).map(i => C.norm(i.raw)))].map(esc).join("<br>"))}${gRow("タイプ", x => tyOf(x) ? `<span class="ch">${esc(tyOf(x))}</span>` : "")}${gRow("容量", volOf)}
     ${gRow("楽天市場の価格", x => rkCell(x, "price"))}${gRow("楽天のレビュー", x => rkCell(x, "rv"))}${gRow("香り（メーカーの説明）", x => x.p.scent ? esc(x.p.scent) : "")}
+    ${gRow("メーカーの説明（要約）", x => { const o = (N && N.pr && N.pr[x.p.id]) || (x.p.desc ? { t: x.p.desc, src: x.p.infoSource } : null); return o ? `<span class="gl-pr">${esc(o.t)}</span>${o.src && o.src.url ? `<a class="gl-src" href="${esc(o.src.url)}" rel="nofollow noopener" target="_blank">出典</a>` : ""}` : ""; })}
     ${hot.length ? gRow(`いちばん違う観点：${AXN(hot[0])}`, x => `<b class="mono">${x.sc.v[hot[0]].toFixed(1)}</b>`) : ""}
     </tbody></table></div>${useRk(a) || useRk(b) ? `<p class="small muted">価格とレビューは、ページを開いたときの楽天市場の情報です。</p>` : ""}</section>`;
   /* 2026-12-17 ユーザーの指摘「比較したときの説明文がほぼない」「補足を最初に書かない・何度も書かない」：
@@ -1060,7 +1061,7 @@ CMP.forEach(c => {
   ${glance(r)}
   <section class="verdict"><h2>どこが違う？</h2>
     ${N ? `<p class="vd">${esc(N.h)}</p>${(N.p || []).map(t => `<p>${esc(t)}</p>`).join("")}` : tyA && tyB && tyA !== tyB ? `<p class="vd">「${esc(tyA)}」と「${esc(tyB)}」は、メーカーが分けているタイプです</p><p>点数の高い・低いではなく、自分の${PART[a.p.category] || "肌や髪"}の状態に近いほうを選ぶのが基本です。</p>` : near ? `<p class="vd">ほぼ同じ商品です</p>` : hot.length ? `<p class="vd">いちばん違うのは「${hot.map(k => AXN(k)).join("」「")}」</p>` : `<p class="vd">観点ごとの差は小さめです</p>`}
-    ${explain()}
+    ${N ? "" : explain()}
     ${hot.length ? `<ul class="vdiff">${hot.map(k => `<li><span>${esc(AXN(k))}</span><b class="na mono">${a.sc.v[k].toFixed(1)}</b><i>／</i><b class="nb mono">${b.sc.v[k].toFixed(1)}</b></li>`).join("")}</ul>` : ""}
     ${scored ? `${bar(esc(la), a.match, "a")}${bar(esc(lb), b.match, "b")}<p class="small muted">クラベルの点数（100点満点）</p>` : ""}
     <div class="fws">${forWho(la, ra, "a", onlyA)}${forWho(lb, rb, "b", onlyB)}</div>

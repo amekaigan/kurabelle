@@ -81,6 +81,41 @@ S["ph-tube"] = ph(fillShape("M48 94 L72 94 L72 105 L48 105 Z") + fillShape("M34 
 /* 点数を囲む手書きの丸 */
 S.ring = ["0 0 60 44", G.toPaths(G.ellipse(30, 22, 54, 38, { seed: 5, roughness: 1.5, stroke: "var(--ink)", strokeWidth: 2 })).map(p => `<path d="${shrink(p.d)}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>`).join("")];
 
+/* 2026-12-18 シミができるまで：肌の断面（紫外線・肌の細胞・色素細胞・メラニン・シミ）。番号は「シミができるまで」の5段に合わせる */
+{
+  const TB = (x, y, t, o = {}) => { const sz = o.size || 12, w = [...t].length * sz + 8, x0 = o.anchor === "end" ? x - w + 4 : o.anchor === "middle" ? x - w / 2 : x - 4; return `<rect x="${x0}" y="${y - sz - 1}" width="${w}" height="${sz + 7}" rx="4" fill="var(--card)" opacity=".92"/>` + T(x, y, t, o); };
+  const T = (x, y, t, o = {}) => `<text x="${x}" y="${y}" font-family="'Noto Sans JP', sans-serif" font-size="${o.size || 12}" font-weight="${o.w || 700}" fill="${o.fill || "var(--ink)"}"${o.anchor ? ` text-anchor="${o.anchor}"` : ""}>${t}</text>`;
+  const N = (x, y, n) => `<circle cx="${x}" cy="${y}" r="9" fill="var(--ink)"/><text x="${x}" y="${y + 4}" font-family="'Noto Sans JP', sans-serif" font-size="11.5" font-weight="700" fill="var(--card)" text-anchor="middle">${n}</text>`;
+  const MEL = { fill: "var(--mel, #8A5A3C)", fillStyle: "solid", stroke: "var(--mel, #8A5A3C)", strokeWidth: 1, roughness: 0.6 };
+  let b = "";
+  // 太陽と紫外線
+  b += circ(40, 34, 30, { fill: "var(--hl)", fillStyle: "solid", strokeWidth: 2.2 });
+  [[40, 10, 40, 3], [16, 34, 9, 34], [23, 17, 18, 12], [57, 17, 62, 12]].forEach(([a, c, d, e]) => { b += line(a, c, d, e, { strokeWidth: 2.2 }); });
+  [[70, 30, 96, 64], [92, 22, 118, 60], [114, 14, 140, 56]].forEach(([a, c, d, e]) => { b += line(a, c, d, e, { strokeWidth: 2, stroke: "var(--ink2)" }) + pen(`M${d - 7} ${e - 2} L${d} ${e} L${d - 1} ${e - 8}`, { strokeWidth: 2, stroke: "var(--ink2)" }); });
+  b += T(150, 22, "紫外線", { size: 12.5 });
+  // 肌の表面と、肌の細胞（3段）
+  b += pen("M6 74 C60 70 110 78 170 73 C230 68 280 77 334 72", { strokeWidth: 2.4 });
+  const rows = [[84, 0], [116, 18], [148, 0]];
+  rows.forEach(([y, off], ri) => { for (let x = 8 + off; x < 320; x += 36) { b += box(x, y, 32, 26, { strokeWidth: 1.6, stroke: "var(--ink2)", roughness: 0.9 }); } });
+  // メラニンが受け渡された肌の細胞（右寄り）と、たまったシミ
+  [[210, 160], [222, 166], [246, 128], [258, 134], [234, 98], [246, 92], [258, 100], [270, 94], [240, 104]].forEach(([x, y]) => { b += circ(x, y, 6.5, MEL); });
+  b += circ(252, 98, 46, { strokeWidth: 2, stroke: "var(--mel, #8A5A3C)", roughness: 1.4 });
+  // 基底層と、色素細胞（メラノサイト）
+  b += pen("M6 186 C70 182 130 190 200 185 C260 181 300 189 334 184", { strokeWidth: 1.8, stroke: "var(--ink2)" });
+  b += circ(196, 194, 26, { fill: "var(--mel-soft, #E9D6C4)", fillStyle: "solid", strokeWidth: 2 });
+  b += pen("M205 186 C214 176 220 168 226 162", { strokeWidth: 2.2 }) + pen("M200 182 C204 168 212 150 222 132", { strokeWidth: 2.2 }) + pen("M188 184 C180 172 174 166 168 160", { strokeWidth: 2.2 });
+  [[190, 192], [200, 198], [198, 188]].forEach(([x, y]) => { b += circ(x, y, 5, MEL); });
+  // 番号
+  b += N(24, 62, 1) + N(150, 98, 2) + N(166, 206, 3) + N(232, 150, 4) + N(296, 98, 5);
+  // ラベル
+  b += T(318, 64, "肌の表面", { size: 11, w: 500, fill: "var(--ink2)", anchor: "end" });
+  b += TB(14, 140, "肌の細胞", { size: 11.5, w: 500, fill: "var(--ink2)" });
+  b += T(196, 236, "色素細胞（メラノサイト）", { size: 12, anchor: "middle" });
+  b += TB(306, 130, "シミ", { size: 12.5, anchor: "middle" });
+  b += T(330, 44, "● メラニン", { size: 11.5, w: 700, fill: "var(--mel, #8A5A3C)", anchor: "end" });
+  S.skin = ["0 0 340 244", b];
+}
+
 /* 見出しの下に引く蛍光ペン（CSSの背景に使う。色は固定） */
 function markerBg(color) {
   const p = G.toPaths(G.line(4, 15, 196, 13, { seed: 7, roughness: 0.8, bowing: 0.5, stroke: color, strokeWidth: 14, disableMultiStroke: true }))[0];

@@ -1032,7 +1032,25 @@ CMP.forEach(c => {
     ${gRow("区分", kindOf)}${gRow("有効成分", x => [...new Set(x.a.items.filter(i => i.active).map(i => C.norm(i.raw)))].map(esc).join("<br>"))}${gRow("タイプ", x => tyOf(x) ? `<span class="ch">${esc(tyOf(x))}</span>` : "")}${gRow("容量", volOf)}
     ${gRow("楽天市場の価格", x => rkCell(x, "price"))}${gRow("楽天のレビュー", x => rkCell(x, "rv"))}${gRow("香り（メーカーの説明）", x => x.p.scent ? esc(x.p.scent) : "")}
     ${hot.length ? gRow(`いちばん違う観点：${AXN(hot[0])}`, x => `<b class="mono">${x.sc.v[hot[0]].toFixed(1)}</b>`) : ""}
-    </tbody></table></div>${useRk(a) || useRk(b) ? `<p class="small muted">価格とレビューは、ページを開いたときの楽天市場の情報です（送料などで変わります）。クラベルの点数とは別のものです。</p>` : ""}</section>`;
+    </tbody></table></div>${useRk(a) || useRk(b) ? `<p class="small muted">価格とレビューは、ページを開いたときの楽天市場の情報です。</p>` : ""}</section>`;
+  /* 2026-12-17 ユーザーの指摘「比較したときの説明文がほぼない」「補足を最初に書かない・何度も書かない」：
+     違いを文章で説明する（商品データから作る。効果は書かない）。注意書きはページの最後の「このページの見方」に1回だけ */
+  const roleSum = L => { const m = new Map(); L.forEach(it => { const k = ROLE_N(C.compRole(it)); if (/その他|^水$/.test(k)) return; if (!m.has(k)) m.set(k, []); m.get(k).push(C.norm(it.raw)); }); return [...m.entries()].sort((x, y) => y[1].length - x[1].length); };
+  const sideTxt = (lab, L) => { if (!L.length) return `${lab}だけに入っている成分はありません。`; const rs = roleSum(L).slice(0, 2);
+    return `${lab}だけに入っている成分は${L.length}種類${rs.length ? "で、" : "です。"}` + rs.map(([k, v]) => `${k}の成分が${v.length}種類（${v.slice(0, 2).join("・")}${v.length > 2 ? "など" : ""}）`).join("、") + (rs.length ? "です。" : ""); };
+  const actOf = x => [...new Set(x.a.items.filter(i => i.active).map(i => C.norm(i.raw)))];
+  const explain = () => { const t = [];
+    if (a.p.kind !== b.p.kind) { const q = a.p.kind === "quasi" ? [la, a] : [lb, b], o = a.p.kind === "quasi" ? lb : la; t.push(`${q[0]}は医薬部外品（薬用）${actOf(q[1]).length ? `で、有効成分は${actOf(q[1]).join("・")}` : ""}、${o}は化粧品です。`); }
+    else if (a.p.kind === "quasi" && actOf(a).join() !== actOf(b).join()) t.push(`どちらも医薬部外品（薬用）で、有効成分は${la}が${actOf(a).join("・") || "表示なし"}、${lb}が${actOf(b).join("・") || "表示なし"}です。`);
+    t.push(`${near ? `全成分の${Math.round(c.s * 100)}%（${common.length}種類）が共通です。` : `全成分のうち共通は${common.length}種類。`}${sideTxt(la, onlyA)}${sideTxt(lb, onlyB)}`);
+    const fd = FLAGS.filter(([k]) => a.tags.has(k) !== b.tags.has(k));
+    { const fa = fd.filter(([k]) => a.tags.has(k)).map(o => o[1]), fb = fd.filter(([k]) => b.tags.has(k)).map(o => o[1]);
+      t.push(fd.length ? `よく気にされる成分のうち、${[fa.length ? `${la}にだけ入っているのは${fa.join("・")}` : "", fb.length ? `${lb}にだけ入っているのは${fb.join("・")}` : ""].filter(Boolean).join("、")}です。ほかは同じです。` : "香料・シリコーンなど、よく気にされる成分の有無は同じです。"); }
+    return `<div class="vexp">${t.map(x => `<p>${esc(x)}</p>`).join("")}</div>`; };
+  const guide = r => `<details class="fhow"><summary>このページの見方</summary><ul>
+<li>点数とグラフは、成分表に何が入っているかを決まったルールで数えたものです（<a href="${r("about/scoring/")}">数え方</a>）。効果や使い心地の順位ではありません。</li>
+<li>「あり／なし」は成分表に入っているかどうかで、良い悪いではありません。量や効き目は成分表からは分かりません。</li>
+<li>「合う人」は、成分表から見た向き・不向きです。全成分と出典は、それぞれの商品のページにあります。</li></ul></details>`;
   const mark = on => on ? `<span class="yn y" aria-label="入っている">あり</span>` : `<span class="yn n" aria-label="入っていない">なし</span>`; // 2026-12-16 あり／なしを色の違う札に（ユーザーの指摘）
   write(c.url, title, desc, r => `
 <article class="cmp">
@@ -1041,17 +1059,17 @@ CMP.forEach(c => {
   <div class="cmp-head">${card(a, la, "a", r)}${card(b, lb, "b", r)}</div>
   ${glance(r)}
   <section class="verdict"><h2>どこが違う？</h2>
-    <p class="vbase">クラベルの点数（成分表を同じルールで数えたもの）と、入っている成分の違いで比べています。効果や使い心地の順位ではありません。</p>
-    ${N ? `<p class="vd">${esc(N.h)}</p>${(N.p || []).map(t => `<p>${esc(t)}</p>`).join("")}` : tyA && tyB && tyA !== tyB ? `<p class="vd">「${esc(tyA)}」と「${esc(tyB)}」は、メーカーが分けているタイプです</p><p>点数の高い・低いではなく、自分の${PART[a.p.category] || "肌や髪"}の状態に近いほうを選ぶのが基本です。</p>` : near ? `<p class="vd">ほぼ同じ商品です</p><p>全成分の<b>${Math.round(c.s * 100)}%</b>が共通。違いは下の成分だけです。</p>` : hot.length ? `<p class="vd">いちばん違うのは「${hot.map(k => AXN(k)).join("」「")}」</p>` : `<p class="vd">観点ごとの差は小さめです</p>`}
+    ${N ? `<p class="vd">${esc(N.h)}</p>${(N.p || []).map(t => `<p>${esc(t)}</p>`).join("")}` : tyA && tyB && tyA !== tyB ? `<p class="vd">「${esc(tyA)}」と「${esc(tyB)}」は、メーカーが分けているタイプです</p><p>点数の高い・低いではなく、自分の${PART[a.p.category] || "肌や髪"}の状態に近いほうを選ぶのが基本です。</p>` : near ? `<p class="vd">ほぼ同じ商品です</p>` : hot.length ? `<p class="vd">いちばん違うのは「${hot.map(k => AXN(k)).join("」「")}」</p>` : `<p class="vd">観点ごとの差は小さめです</p>`}
+    ${explain()}
     ${hot.length ? `<ul class="vdiff">${hot.map(k => `<li><span>${esc(AXN(k))}</span><b class="na mono">${a.sc.v[k].toFixed(1)}</b><i>／</i><b class="nb mono">${b.sc.v[k].toFixed(1)}</b></li>`).join("")}</ul>` : ""}
-    ${scored ? `${bar(esc(la), a.match, "a")}${bar(esc(lb), b.match, "b")}<p class="small muted">クラベルの点数（100点満点）。合計の点数だけで選ぶものではありません。</p>` : ""}
+    ${scored ? `${bar(esc(la), a.match, "a")}${bar(esc(lb), b.match, "b")}<p class="small muted">クラベルの点数（100点満点）</p>` : ""}
     <div class="fws">${forWho(la, ra, "a", onlyA)}${forWho(lb, rb, "b", onlyB)}</div>
-    <p class="small muted">成分表から見た向き・不向きです。効果や使い心地を約束するものではありません。</p></section>
+    </section>
   ${scored ? `<section><h2>成分のバランス</h2><p class="legend l2"><span><span class="lg la"></span>${esc(la)}</span><span><span class="lg lb"></span>${esc(lb)}</span></p>${radar2(a, b, la, lb, hot)}${hot.length ? `<p class="small">太字の項目が、差のいちばん大きいところです。</p>` : ""}
-    <p class="small muted">5点満点。<a href="${r("about/scoring/")}">点数のつけ方</a></p></section>` : ""}
+    <p class="small muted">5点満点</p></section>` : ""}
   <section><h2>よく気にされる成分</h2><div class="scroll"><table class="ings cmp-t"><thead><tr><th></th><th class="ca">${esc(la)}</th><th class="cb">${esc(lb)}</th></tr></thead><tbody>
     ${FLAGS.map(([t, n]) => `<tr${a.tags.has(t) !== b.tags.has(t) ? ' class="diff"' : ""}><td>${esc(n)}</td><td>${mark(a.tags.has(t))}</td><td>${mark(b.tags.has(t))}</td></tr>`).join("")}
-    </tbody></table></div><p class="small muted"><span class="yn y">あり</span> 入っている　<span class="yn n">なし</span> 入っていない　色つきの行は違いがあるところ（良い・悪いではありません）</p></section>
+    </tbody></table></div><p class="small muted"><span class="yn y">あり</span> 入っている　<span class="yn n">なし</span> 入っていない　色つきの行は違いがあるところ</p></section>
   <section><h2>成分の違い</h2>
     <div class="vbar" role="img" aria-label="共通${common.length}種類、${esc(la)}だけ${onlyA.length}種類、${esc(lb)}だけ${onlyB.length}種類"><i class="va" style="flex:${onlyA.length}"></i><i class="vc" style="flex:${common.length}"></i><i class="vb" style="flex:${onlyB.length}"></i></div>
     <div class="vleg"><span class="a"><b class="mono">${onlyA.length}</b>${esc(la)}だけ</span><span class="c"><b class="mono">${common.length}</b>共通</span><span class="b"><b class="mono">${onlyB.length}</b>${esc(lb)}だけ</span></div>
@@ -1060,6 +1078,7 @@ CMP.forEach(c => {
     <details class="more"><summary>共通の成分</summary>${ingList(common, r)}</details></section>
   ${(isDirect(a) || isDirect(b) || useRk(a) || useRk(b)) ? `<p class="pr-note">「楽天市場で見る」などは広告のリンクです。紹介料の有無は、点数や順位に関係しません。<a href="${r("about/")}#ad">広告について</a></p>` : ""}
   <p class="small muted">全成分・出典は商品のページで：<a href="${r(a.url)}">${esc(a.p.name)}</a>／<a href="${r(b.url)}">${esc(b.p.name)}</a></p>
+  ${guide(r)}
 </article>`, { crumbs: [["トップ", ""], ["成分の違いをくらべる", "compare/"], [h, c.url]], cat: a.p.category, noindex: !c.idx });
 });
 /* 比較の一覧（2026年12月2日に作り直し）：検索に出す組だけを、カテゴリ→ブランドの順に開いて選べる形にする。

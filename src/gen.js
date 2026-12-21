@@ -691,6 +691,9 @@ const REG = new Map([
 ].map(([k, v]) => [C.key(k), v]));
 const regOf = name => REG.get(C.key(name)) || { none: true };
 const noteOf = name => NOTES.get(C.key(name));
+/* 2026-12-22（2026-11-21 運営者と決定）：説明文のない成分ページは noindex にしてサイトマップから外す（ページは消さない）。
+   説明文を足せば自動で検索に戻る。data/keep-index.json に載せたページは、説明文がなくても検索に残す */
+const KEEP_ING = (() => { try { return new Set(JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "data/keep-index.json"), "utf8")).ingredients || []); } catch (e) { return new Set(); } })();
 /* 成分ページの作り直し（2026-11-09、ユーザーと決定）：名前を言い換えただけ・役割を繰り返すだけの文をやめ、
    ひと言（分かりづらい時はたとえ）→ 働き（アイコン3つまで）→ 使用感（さっぱり⇔しっとり）→ 気をつけること（3段階）にする。
    notes に one・tatoe・acts・feel・care・like を書いた成分はその内容、書いていない成分は辞書の役割とタグから組み立てる（タグにない主張は足さない） */
@@ -939,7 +942,7 @@ ING_PAGES.forEach(g => {
         + groups.map(o => `<div class="ipc" id="ip-${esc(o.c)}"><h3>${esc(CAT_N[o.c])}<span class="mono">${o.L.length}件</span></h3>${topPicks(o.L.map(u => u.x), r, CAT_N[o.c])}<div class="plist">${o.L.slice(0, FIRST).map(card).join("")}</div>${o.L.length > FIRST ? `<details class="ipc-more"><summary>${esc(CAT_N[o.c])}の残り${o.L.length - FIRST}件を見る</summary><div class="plist">${o.L.slice(FIRST).map(card).join("")}</div></details>` : ""}</div>`).join(""); })()}
   </section>
   ${same.length ? `<section><h2>似た働きの成分</h2><div class="tags">${same.map(h => `<a class="tagl" href="${r(ingUrl.get(h.name))}">${esc(h.name)}<span class="mono">${h.uses.length}</span></a>`).join("")}</div></section>` : ""}
-</article>`, { crumbs: [["トップ", ""], ["成分", "ingredients/"], [g.name, u]], cat: ingCat(g) });
+</article>`, { crumbs: [["トップ", ""], ["成分", "ingredients/"], [g.name, u]], cat: ingCat(g), noindex: !noteOf(g.name) && !KEEP_ING.has(u) });
 });
 
 /* 成分の一覧 */

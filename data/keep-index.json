@@ -1,0 +1,24 @@
+{
+ "_": "成分ページは説明文（data/ingredient-notes.json）があれば検索に出す。説明文がなくても検索に出したままにするページの一覧（2026年11月21日に運営者と決めた範囲。行を消さない）",
+ "ingredients": [
+  "ingredients/i-06b8c748/",
+  "ingredients/i-0747716f/",
+  "ingredients/i-26e841e2/",
+  "ingredients/i-2d86f081/",
+  "ingredients/i-30e29bd3/",
+  "ingredients/i-378b6dce/",
+  "ingredients/i-3c86b15c/",
+  "ingredients/i-55c8ed7c/",
+  "ingredients/i-647701b9/",
+  "ingredients/i-81dfec72/",
+  "ingredients/i-820f84ee/",
+  "ingredients/i-8f7f1718/",
+  "ingredients/i-9f6586eb/",
+  "ingredients/i-a1871abe/",
+  "ingredients/i-bc216cc7/",
+  "ingredients/i-d459368f/",
+  "ingredients/i-e05ed711/",
+  "ingredients/i-e120db92/",
+  "ingredients/i-e39ae3cc/"
+ ]
+}

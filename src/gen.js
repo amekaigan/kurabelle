@@ -951,6 +951,11 @@ write("ingredients/", "成分の一覧｜シャンプー・スキンケアの成
 ${C.ROLE_ORDER.filter(ro => ING_PAGES.some(g => g.role === ro)).map(ro => `<section><h2><span class="role big" style="--c:var(${ROLE_C(ro)})">${esc(ROLE_N(ro))}</span></h2><div class="tags">${ING_PAGES.filter(g => g.role === ro).map(g => `<a class="tagl" href="${r(ingUrl.get(g.name))}">${esc(g.name)}<span class="mono">${g.uses.length}</span></a>`).join("")}</div></section>`).join("")}`,
   { crumbs: [["トップ", ""], ["成分", "ingredients/"]] });
 
+/* 説明文（検索結果に出る文）に入れる数字と言葉（2026-12-27、ユーザーと決定）：短くてどのページも同じだった文を、
+   商品データから数えた事実だけで80〜120字にする。効果は書かない。共通の成分がないとき・1件だけのときは、その部分を省く */
+const descCount = list => { const q = list.filter(x => x.p.kind === "quasi").length;
+  return `${list.length}件${list.length > 1 && q ? (q === list.length ? "（すべて医薬部外品）" : `（うち医薬部外品${q}件）`) : ""}`; };
+const descRange = list => { const n = list.map(x => x.a.items.length), a = Math.min(...n), b = Math.max(...n); return a === b ? `${a}種類` : `${a}〜${b}種類`; };
 /* ---------- ブランド ---------- */
 BRAND_PAGES.forEach(([b, list]) => {
   const u = brandUrl.get(b);
@@ -962,7 +967,14 @@ BRAND_PAGES.forEach(([b, list]) => {
   const full = mk ? `${mk} ${b}` : b;
   const cats = [...new Set(list.map(x => x.p.category))];
   const what = cats.length === 1 ? (CAT_N[cats[0]] || "商品") : "商品";
-  write(u, `${full}の${what}と成分`, `${full}の${what}${list.length}件の成分を一覧で比べられます。全商品に共通する成分と、商品ごとの違いも。`, r => `
+  write(u, `${full}の${what}と成分`, (() => {
+    const kinds = CAT_ORDER.filter(c => cats.includes(c)).map(c => CAT_N[c]);
+    const hasPair = [...CMP.values()].some(c => c.a.p.brand === b && c.b.p.brand === b);
+    const cm = common.slice().sort((a, b) => a.length - b.length).slice(0, 3);
+    return `${full}の${kinds.slice(0, 4).join("・")}${kinds.length > 4 ? "など" : ""}${descCount(list)}の全成分を${list.length > 1 ? "比較" : "役割つきで一覧に"}。`
+      + (list.length > 1 && cm.length ? `全商品に共通する成分は${cm.join("・")}${common.length > 3 ? `など${common.length}種類` : ""}。` : "")
+      + `成分数は${descRange(list)}。` + (hasPair ? "似た商品どうしの違いや、商品ごとの成分の役割も見られます。" : "商品ごとの成分表と、成分の役割も見られます。");
+  })(), r => `
 <h1>${esc(full)} の${esc(what)}と成分</h1><p class="lead">登録している${esc(b)}の商品は${list.length}件です。</p>
 ${common.length ? `<section><h2>全商品に共通する成分</h2><div class="tags">${common.map(n => `<a class="tagl" href="${r(ingUrl.get(n))}">${esc(n)}</a>`).join("")}</div></section>` : ""}
 <section><h2>商品</h2><div class="plist">${list.slice().sort((a, b) => (b.match || 0) - (a.match || 0)).map(x => productCard(x, r)).join("")}</div></section>
@@ -1100,7 +1112,7 @@ ${cats.map(cat => `<section id="cmp-${cat}"><h2>${esc(CAT_N[cat])}</h2>${brandsO
 <p class="small muted">ほかのブランドの商品と比べたいときは、<a href="${r("app/")}">診断つきの比較ツール</a>で好きな商品を選べます。</p>`; },
   { crumbs: [["トップ", ""], ["成分の違いをくらべる", "compare/"]] });
 
-write("brands/", "ブランドの一覧",`クラベルに登録した商品のブランド一覧です。`, r => `
+write("brands/", "ブランドの一覧", `シャンプー・スキンケアなど${BRAND_PAGES.length}ブランドの一覧です。${BRAND_PAGES.slice(0, 6).map(([b]) => b).join("・")}などから選ぶと、そのブランドの商品の全成分と、共通する成分・商品ごとの違いを見られます。`, r => `
 <h1>ブランドの一覧</h1><p class="lead">商品が3件以上あるブランドは、ブランドのページで比べられます。</p>
 <div class="tags">${[...BR.entries()].sort((a, b) => b[1].length - a[1].length).map(([b, l]) => brandUrl.has(b) ? `<a class="tagl" href="${r(brandUrl.get(b))}">${esc(b)}<span class="mono">${l.length}</span></a>` : `<span class="tagl plain">${esc(b)}<span class="mono">${l.length}</span></span>`).join("")}</div>`,
   { crumbs: [["トップ", ""], ["ブランド", "brands/"]] });
@@ -1326,7 +1338,11 @@ ${featureLinks(r)}
 CAT_ORDER.forEach(cat => {
   const list = P.filter(x => x.p.category === cat); if (!list.length) return;
   const u = `categories/${cat}/`;
-  write(u, list.length >= 2 ? `${CAT_N[cat]}の成分比較${list.length}選｜全成分を役割つきでくらべる` : `${CAT_N[cat]}の成分を比べる`, `${CAT_N[cat]}${list.length}件の全成分を、役割つきで比べられます。`, r => `
+  write(u, list.length >= 2 ? `${CAT_N[cat]}の成分比較${list.length}選｜全成分を役割つきでくらべる` : `${CAT_N[cat]}の成分を比べる`, (() => {
+    const bc = new Map(); list.forEach(x => bc.set(x.p.brand, (bc.get(x.p.brand) || 0) + 1));
+    const top = [...bc].filter(([b]) => b).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([b]) => b);
+    return `${CAT_N[cat]}${descCount(list)}の全成分を、役割つきで${list.length > 1 ? "比較" : "一覧に"}。${top.join("・")}${bc.size > top.length ? "など" : ""}${list.length > 1 ? "のブランドから探せます" : "の商品です"}。成分数は${descRange(list)}。${!(C.CATS[cat] && C.CATS[cat].scored) ? "商品ごとの成分表と、成分の役割も見られます" : list.some(x => x.sc && x.sc.mainSurf) ? "成分の傾向スコアや主な洗浄成分でくらべられます" : "成分の傾向スコアでくらべられます"}。`;
+  })(), r => `
 <h1>${esc(CAT_N[cat])}</h1><p class="lead">登録している${esc(CAT_N[cat])}は${list.length}件です。${C.CATS[cat] && C.CATS[cat].scored ? "成分の傾向スコアが高い順に並べています。" : "このカテゴリはまだ点数をつけていません。"}</p>
 ${featureLinks(r, cat)}
 ${cat === "shampoo" ? `<div class="clist">${CONCERNS.map(c => `<a class="cl" href="${r(concernUrl(c))}"><b>${esc(c.short)}</b><i>${c.list.length}件</i></a>`).join("")}</div>` : ""}

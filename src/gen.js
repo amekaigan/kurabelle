@@ -346,7 +346,9 @@ function write(p, title, desc, body, opts = {}) {
   const canon = SITE ? `${SITE}/${p}` : "";
   const crumbs = opts.crumbs || [];
   const ld = crumbs.length ? `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList",
-    itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c[0], item: SITE ? `${SITE}/${c[1]}` : undefined })) })}</script>` : "";
+    itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c[0], item: SITE ? `${SITE}/${c[1]}` : undefined })) })}</script>`
+    /* トップだけ：検索結果に出るサイト名を伝える（2026-12-27）。Googleはトップページの WebSite を見る */
+    : !p && SITE ? `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, alternateName: ["kurabelle", "kurabelle.com"], url: `${SITE}/`, inLanguage: "ja" })}</script>` : "";
   const main = body(r);
   const root = "../".repeat(p.split("/").filter(Boolean).length) || "./";
   const { head, foot } = chrome(r, p);
